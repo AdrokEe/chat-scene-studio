@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "title": "灯塔见",
+  "time": "16:42",
+  "group": "周末搭船小组",
+  "me": "lin",
+  "people": {
+    "lin": {
+      "name": "小林",
+      "handle": "lin.walks",
+      "region": "福建 · 厦门",
+      "bio": "周末喜欢出去走走。",
+      "color": "blue"
+    },
+    "mia": {
+      "name": "Mia",
+      "handle": "mia.coast",
+      "region": "福建 · 厦门",
+      "bio": "喜欢坐船，也喜欢提前到。",
+      "color": "ocean",
+      "avatar": "harbor.jpg"
+    },
+    "lan": {
+      "name": "阿岚",
+      "handle": "lan.days",
+      "region": "福建 · 厦门",
+      "bio": "今天戴了红围巾。",
+      "color": "coral"
+    }
+  },
+  "messages": [
+    {
+      "id": "hello",
+      "from": "lan",
+      "text": "到码头了，你们走到哪儿了？"
+    },
+    {
+      "id": "photo",
+      "from": "mia",
+      "image": "harbor.jpg"
+    },
+    {
+      "id": "meet",
+      "from": "mia",
+      "text": "Meet me by the red lighthouse.",
+      "translation": "在红色灯塔旁见。"
+    },
+    {
+      "id": "card",
+      "from": "lan",
+      "program": "ferry"
+    },
+    {
+      "id": "end",
+      "from": "lan",
+      "text": "看见你了！红围巾这边。"
+    }
+  ],
+  "initial": [
+    "hello",
+    "photo"
+  ],
+  "posts": [
+    {
+      "id": "dock",
+      "from": "mia",
+      "time": "4 分钟前",
+      "text": "等船的时候拍到了这束光。\n找不到我的话，抬头看红顶灯塔。",
+      "location": "东港码头",
+      "image": "harbor.jpg"
+    }
+  ],
+  "programs": [
+    {
+      "id": "ferry",
+      "name": "海湾渡轮",
+      "title": "东港 → 青屿",
+      "subtitle": "今日船班",
+      "value": "17:10",
+      "fields": [
+        {
+          "label": "登船口",
+          "value": "02 号闸口"
+        },
+        {
+          "label": "预计抵达",
+          "value": "17:35"
+        },
+        {
+          "label": "航程",
+          "value": "25 分钟"
+        }
+      ],
+      "button": "提醒我出发",
+      "success": "已设出发提醒",
+      "note": "16:55 提醒登船"
+    }
+  ],
+  "duration": 35.5,
+  "timeline": [
+    {
+      "at": 1.1,
+      "op": "message",
+      "message": "meet"
+    },
+    {
+      "at": 3.6,
+      "op": "hold",
+      "message": "meet"
+    },
+    {
+      "at": 5.1,
+      "op": "translate",
+      "message": "meet"
+    },
+    {
+      "at": 7.3,
+      "op": "compose"
+    },
+    {
+      "at": 7.9,
+      "op": "type",
+      "duration": 4,
+      "parts": [
+        {
+          "text": "好，",
+          "pinyin": "hao"
+        },
+        {
+          "text": "灯塔",
+          "pinyin": "deng'ta"
+        },
+        {
+          "text": "见！",
+          "pinyin": "jian"
+        }
+      ]
+    },
+    {
+      "at": 12.7,
+      "op": "send"
+    },
+    {
+      "at": 14.8,
+      "op": "profile",
+      "person": "mia"
+    },
+    {
+      "at": 17.8,
+      "op": "moments"
+    },
+    {
+      "at": 20.25,
+      "op": "like",
+      "post": "dock"
+    },
+    {
+      "at": 21.9,
+      "op": "notify",
+      "message": "card"
+    },
+    {
+      "at": 24.1,
+      "op": "openNotice"
+    },
+    {
+      "at": 26.35,
+      "op": "mini",
+      "program": "ferry"
+    },
+    {
+      "at": 29.9,
+      "op": "confirm"
+    },
+    {
+      "at": 32,
+      "op": "back"
+    },
+    {
+      "at": 33.3,
+      "op": "message",
+      "message": "end"
+    }
+  ]
+}

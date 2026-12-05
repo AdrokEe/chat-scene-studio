@@ -1,0 +1,622 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chat Scene Studio v1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
+    "group": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "me": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+    },
+    "people": {
+      "type": "object",
+      "minProperties": 2,
+      "maxProperties": 40,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/person"
+      }
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/message"
+      },
+      "minItems": 1,
+      "maxItems": 300
+    },
+    "initial": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+      },
+      "minItems": 0,
+      "maxItems": 300
+    },
+    "posts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+          },
+          "time": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "image": {
+            "type": "string",
+            "pattern": "^[^:/\\\\]+\\.(jpg|jpeg|png|webp)$"
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "time",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 300
+    },
+    "programs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "subtitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 5
+          },
+          "button": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "success": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "title",
+          "subtitle",
+          "value",
+          "fields",
+          "button",
+          "success",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 300
+    },
+    "duration": {
+      "type": "number",
+      "minimum": 2,
+      "maximum": 300
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "message"
+              },
+              "message": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "hold"
+              },
+              "message": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "translate"
+              },
+              "message": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "compose"
+              }
+            },
+            "required": [
+              "at",
+              "op"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "type"
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4000
+                    },
+                    "pinyin": {
+                      "type": "string",
+                      "pattern": "^[a-z'ü]*$",
+                      "maxLength": 64
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "pinyin"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 100
+              },
+              "duration": {
+                "type": "number",
+                "minimum": 0.3,
+                "maximum": 30
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "parts",
+              "duration"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "send"
+              }
+            },
+            "required": [
+              "at",
+              "op"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "profile"
+              },
+              "person": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "person"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "moments"
+              }
+            },
+            "required": [
+              "at",
+              "op"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "like"
+              },
+              "post": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "post"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "notify"
+              },
+              "message": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "openNotice"
+              }
+            },
+            "required": [
+              "at",
+              "op"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "mini"
+              },
+              "program": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "program"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "confirm"
+              }
+            },
+            "required": [
+              "at",
+              "op"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "back"
+              }
+            },
+            "required": [
+              "at",
+              "op"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 500
+    }
+  },
+  "required": [
+    "version",
+    "title",
+    "time",
+    "group",
+    "me",
+    "people",
+    "messages",
+    "initial",
+    "posts",
+    "programs",
+    "duration",
+    "timeline"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "person": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "color": {
+          "enum": [
+            "blue",
+            "coral",
+            "ocean",
+            "plum",
+            "moss"
+          ]
+        },
+        "avatar": {
+          "type": "string",
+          "pattern": "^[^:/\\\\]+\\.(jpg|jpeg|png|webp)$"
+        }
+      },
+      "required": [
+        "name",
+        "handle",
+        "region",
+        "bio",
+        "color"
+      ],
+      "additionalProperties": false
+    },
+    "message": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "image": {
+          "type": "string",
+          "pattern": "^[^:/\\\\]+\\.(jpg|jpeg|png|webp)$"
+        },
+        "translation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "program": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+        }
+      },
+      "required": [
+        "id",
+        "from"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "image"
+          ]
+        },
+        {
+          "required": [
+            "program"
+          ]
+        }
+      ]
+    }
+  }
+}

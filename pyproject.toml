@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chat-scene-studio"
+version = "0.1.0"
+description = "Generate offline interactive mobile chat scenes and MP4s from JSON"
+requires-python = ">=3.10"
+dependencies = ["jsonschema>=4.18,<5"]
+license = "MIT"
+
+[project.optional-dependencies]
+video = ["playwright>=1.45,<2"]
+
+[project.scripts]
+chat-scene = "chat_scene.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["chat_scene*"]
+
+[tool.setuptools.package-data]
+chat_scene = ["web/*", "schema.json", "templates/*/*.json", "templates/*/*.jpg"]
+

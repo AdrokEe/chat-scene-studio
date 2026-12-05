@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "title": "今晚的试听会",
+  "time": "19:08",
+  "group": "唱片试听小队",
+  "me": "lin",
+  "people": {
+    "lin": {
+      "name": "小林",
+      "handle": "lin.walks",
+      "region": "福建 · 厦门",
+      "bio": "周末喜欢出去走走。",
+      "color": "blue"
+    },
+    "mia": {
+      "name": "小夏",
+      "handle": "xia.sounds",
+      "region": "上海 · 静安",
+      "bio": "喜欢唱片的 B 面。",
+      "color": "plum"
+    },
+    "lan": {
+      "name": "大宇",
+      "handle": "dayu.fm",
+      "region": "上海 · 徐汇",
+      "bio": "坐在第一排。",
+      "color": "moss"
+    }
+  },
+  "messages": [
+    {
+      "id": "hello",
+      "from": "lan",
+      "text": "我在楼下了，哪扇门？"
+    },
+    {
+      "id": "photo",
+      "from": "mia",
+      "text": "今晚换到了二楼的小厅。"
+    },
+    {
+      "id": "meet",
+      "from": "mia",
+      "text": "Take the stairs by the record shop.",
+      "translation": "从唱片店旁边的楼梯上来。"
+    },
+    {
+      "id": "card",
+      "from": "lan",
+      "program": "ferry"
+    },
+    {
+      "id": "end",
+      "from": "lan",
+      "text": "开门了，我给你留了位。"
+    }
+  ],
+  "initial": [
+    "hello",
+    "photo"
+  ],
+  "posts": [
+    {
+      "id": "dock",
+      "from": "mia",
+      "time": "12 分钟前",
+      "text": "试音的时候听完了整张 B 面。\n今晚从这首开始。",
+      "location": "回声唱片室"
+    }
+  ],
+  "programs": [
+    {
+      "id": "ferry",
+      "name": "回声唱片室",
+      "title": "周六黑胶试听会",
+      "subtitle": "今晚开场",
+      "value": "19:30",
+      "fields": [
+        {
+          "label": "场地",
+          "value": "二楼小厅"
+        },
+        {
+          "label": "座位",
+          "value": "自由入座"
+        }
+      ],
+      "button": "收藏场次",
+      "success": "已收藏场次",
+      "note": "已加入我的演出清单"
+    }
+  ],
+  "duration": 35.5,
+  "timeline": [
+    {
+      "at": 1.1,
+      "op": "message",
+      "message": "meet"
+    },
+    {
+      "at": 3.6,
+      "op": "hold",
+      "message": "meet"
+    },
+    {
+      "at": 5.1,
+      "op": "translate",
+      "message": "meet"
+    },
+    {
+      "at": 7.3,
+      "op": "compose"
+    },
+    {
+      "at": 7.9,
+      "op": "type",
+      "duration": 4,
+      "parts": [
+        {
+          "text": "好，",
+          "pinyin": "hao"
+        },
+        {
+          "text": "马上",
+          "pinyin": "ma'shang"
+        },
+        {
+          "text": "到。",
+          "pinyin": "dao"
+        }
+      ]
+    },
+    {
+      "at": 12.7,
+      "op": "send"
+    },
+    {
+      "at": 14.8,
+      "op": "profile",
+      "person": "mia"
+    },
+    {
+      "at": 17.8,
+      "op": "moments"
+    },
+    {
+      "at": 20.25,
+      "op": "like",
+      "post": "dock"
+    },
+    {
+      "at": 21.9,
+      "op": "notify",
+      "message": "card"
+    },
+    {
+      "at": 24.1,
+      "op": "openNotice"
+    },
+    {
+      "at": 26.35,
+      "op": "mini",
+      "program": "ferry"
+    },
+    {
+      "at": 29.9,
+      "op": "confirm"
+    },
+    {
+      "at": 32,
+      "op": "back"
+    },
+    {
+      "at": 33.3,
+      "op": "message",
+      "message": "end"
+    }
+  ]
+}

@@ -44,6 +44,8 @@ python -m chat_scene build my-scene/scene.json -o build/preview.html
 
 双击 HTML 即可离线打开，图片已经嵌入。点「播放」跟随时间轴，拖动进度条定位某步。「自由操作」允许自己长按英文气泡、点击翻译、输入和发送消息、打开成员头像、浏览朋友圈或点赞。进入朋友圈后，剧本中的群通知会出现，点击即可返回群聊打开小程序。桌面端也可用鼠标右键打开长按菜单，用实体键盘输入。手机端自由输入使用系统输入法。
 
+输入长消息时，输入框向上扩展到五行，之后在框内滚动。桌面用 `Shift+Enter` 换行、`Enter` 发送；触屏用回车换行，点「发送」发出。录屏会按相同宽度折行，时间轴的 `type.parts[].text` 也可用 JSON 的 `\n` 指定换行。[多行打字配方](examples/multiline.json)
+
 ## 导出视频
 
 需要 FFmpeg（包含 libx264）和 Chromium。首次安装：

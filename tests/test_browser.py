@@ -23,6 +23,44 @@ class OfflinePreview(unittest.TestCase):
         cls.browser.close()
         cls.pw.stop()
 
+    def test_multiline_draft_grows_shrinks_and_matches_capture(self):
+        from chat_scene.agent import produce
+
+        recipe = Path(__file__).resolve().parents[1] / "examples/multiline.json"
+        with tempfile.TemporaryDirectory() as tmp:
+            job = produce(recipe, tmp, video=False)
+            page = self.browser.new_page(viewport={"width": 1100, "height": 950})
+            self.addCleanup(page.close)
+            page.goto((Path(job["directory"]) / job["files"]["preview"]).as_uri())
+            field = page.locator(".entry-field")
+            height = lambda: field.evaluate("el => el.offsetHeight")
+            baseline = height()
+            page.evaluate("chatScene.seek(7.4)")
+            replay_height = height()
+            self.assertGreaterEqual(replay_height, baseline + 2 * 23)
+            keyboard_y = page.locator(".keyboard").bounding_box()["y"]
+            page.locator("#manual").click()
+            draft = page.locator("#draft")
+            self.assertEqual(height(), replay_height)
+            draft.fill("第一行")
+            self.assertEqual(height(), baseline)
+            draft.press("Shift+Enter")
+            self.assertEqual(draft.input_value(), "第一行\n")
+            self.assertEqual(height(), baseline + 23)
+            draft.fill("沿着海边的小路往前走" * 20)
+            self.assertEqual(height(), baseline + 4 * 23)
+            self.assertTrue(draft.evaluate("el => el.scrollHeight > el.clientHeight"))
+            self.assertEqual(page.locator(".keyboard").bounding_box()["y"], keyboard_y)
+            draft.fill("码头见")
+            self.assertEqual(height(), baseline)
+            draft.fill("码头见\n我穿蓝色外套")
+            draft.press("Enter")
+            self.assertEqual(page.locator(".mine .bubble").last.inner_text(), "码头见\n我穿蓝色外套")
+            self.assertEqual(height(), baseline)
+            page.evaluate("chatScene.seek(9)")
+            self.assertIn("在长椅旁边等我", page.locator(".mine .bubble").last.inner_text())
+            self.assertEqual(height(), baseline)
+
     def test_long_group_title_preserves_count_and_composer(self):
         scene, assets = load_scene(TEMPLATES / "harbor/scene.json")
         scene["group"] = "约在红色灯塔旁边碰面的周末搭船旅行小组" * 3

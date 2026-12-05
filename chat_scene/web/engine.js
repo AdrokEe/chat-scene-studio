@@ -159,9 +159,15 @@ function members(){
  return nav("聊天信息")+ `<div class="scroll"><div class="grouped">${chatMembers.map(id=>`<button class="row" ${attr("profile",id)}>${avatar(id)}<span>${esc(scene.people[id].name)}</span><small>${id===scene.me?"我":""}</small>${icon("next",true)}</button>`).join("")}</div></div>`;
 }
 function composer(s,v){
- const field=s.editing
-  ? (mode==="manual"?`<input id="draft" class="field" aria-label="输入消息" value="${esc(s.draft)}">`:`<div class="field">${esc(v.text)}<i class="cursor"></i></div>`)
-  : `<button class="field empty" ${attr("compose")} aria-label="输入消息">${esc(v.text)}</button>`;
+ const copy=`<span class="draft-copy">${esc(v.text)}</span>&#8203;`;
+ let field;
+ if(!s.editing){
+  field=`<button class="field empty" ${attr("compose")} aria-label="输入消息">${copy}</button>`;
+ }else if(mode==="manual"){
+  field=`<div class="draft-editor"><div class="field draft-measure" aria-hidden="true">${copy}</div><textarea rows="1" enterkeyhint="enter" id="draft" class="field" aria-label="输入消息">\n${esc(s.draft)}</textarea></div>`;
+ }else{
+  field=`<div class="field draft-playback">${copy}<i class="cursor"></i></div>`;
+ }
  const send=s.editing?`<button class="send" ${attr("send")} ${v.text.trim()?"":"disabled"}>发送</button>`:"";
  return `<div class="composer ${s.editing?"editing":""}"><span class="sound-mark" aria-hidden="true">${icon("speaker")}</span><div class="entry-field">${field}${s.editing?"":icon("mic",true)}</div><button class="face-tool" ${attr("emojiTray")} aria-label="选择表情">${icon("face")}</button><div class="compose-action">${send}<span class="add-mark" aria-hidden="true">${icon("plus")}</span></div></div>${s.emojiOpen?`<div class="emoji-tray">${["🙂","👋","📷","⛴️","👍"].map(x=>`<button ${attr("insertEmoji",x)}>${x}</button>`).join("")}</div>`:""}`;
 }
@@ -217,6 +223,9 @@ function screen(s,t){
  return el;
 }
 function layout(el,reset){
+ const playback=el.querySelector(".draft-playback");
+ if(playback)playback.scrollTop=playback.scrollHeight;
+
  if(mode==="manual"){
   const scroller=el.querySelector(".scroll"), form=el.querySelector(".comment-form");
   if(scroller)scroller.scrollTop=scrollMemory.get(el.dataset.key)||0;
@@ -416,8 +425,24 @@ $("#stage").addEventListener("submit",e=>{
  commentDrafts.delete(form.dataset.post);
  apply(manualState,{op:"comment",post:form.dataset.post,text,at:now-1});draw(now,true);
 });
-$("#stage").addEventListener("input",e=>{if(e.target.matches(".comment-form input"))commentDrafts.set(e.target.form.dataset.post,e.target.value);if(e.target.id==="draft"){manualState.draft=e.target.value;recordDraft(manualState);$(".send").disabled=!e.target.value.trim()}});
-$("#stage").addEventListener("keydown",e=>{if(e.target.id==="draft"&&e.key==="Enter"&&!e.isComposing)interact("send","")});
+stage.addEventListener("input",e=>{
+ const field=e.target;
+ if(field.matches(".comment-form input"))commentDrafts.set(field.form.dataset.post,field.value);
+ if(field.id!=="draft")return;
+ const page=field.closest(".page"),log=page.querySelector(".log");
+ const atBottom=log && log.scrollHeight-log.scrollTop-log.clientHeight<2;
+ manualState.draft=field.value;
+ recordDraft(manualState);
+ page.querySelector(".send").disabled=!field.value.trim();
+ field.parentElement.querySelector(".draft-copy").textContent=field.value;
+ if(atBottom)log.scrollTop=log.scrollHeight;
+});
+stage.addEventListener("keydown",e=>{
+ if(e.target.id!=="draft"||e.key!=="Enter"||e.isComposing||e.keyCode===229||e.shiftKey)return;
+ if(matchMedia("(pointer:coarse)").matches&&!e.ctrlKey&&!e.metaKey)return;
+ e.preventDefault();
+ interact("send","");
+});
 $("#title").textContent=scene.title;document.title=scene.title+" · Chat Scene Studio";$("#clock").textContent=scene.time.replace(/^0/,"");
 for(const e of scene.timeline.filter(e=>["hold","compose","profile","moments","postDetail","notify","mini","swipeBack","feed","contacts","openChat"].includes(e.op))){
  const b=document.createElement("button");b.dataset.time=e.at;b.innerHTML=`${e.op==="swipeBack"&&e.outcome==="cancel"?"短滑回弹":labels[e.op]} <time>${format(e.at)}</time>`;b.onclick=()=>seek(e.at+.32);$("#chapters").append(b);

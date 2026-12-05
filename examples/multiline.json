@@ -1,0 +1,48 @@
+{
+  "template": "harbor",
+  "set": {
+    "title": "码头集合 · 多行输入",
+    "duration": 10,
+    "timeline": [
+      {
+        "op": "compose",
+        "at": 0.5
+      },
+      {
+        "op": "type",
+        "at": 1.1,
+        "duration": 5.8,
+        "parts": [
+          {
+            "text": "周六下午，",
+            "pinyin": "zhouliu"
+          },
+          {
+            "text": "我们从二号入口出发。",
+            "pinyin": "erhaorukou"
+          },
+          {
+            "text": "到了码头",
+            "pinyin": "daomatou"
+          },
+          {
+            "text": "沿着海边的小路往前走。",
+            "pinyin": "wangqianzou"
+          },
+          {
+            "text": "\n看见红色灯塔后，",
+            "pinyin": "hongta"
+          },
+          {
+            "text": "在长椅旁边等我。",
+            "pinyin": "dengwo"
+          }
+        ]
+      },
+      {
+        "op": "send",
+        "at": 8.2
+      }
+    ]
+  }
+}

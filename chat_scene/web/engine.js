@@ -19,10 +19,14 @@ function apply(s,e){
  case "translate":s.translationAt=e.at;s.lastTranslation=id;s.translated.add(id);s.held=null;break;
  case "compose":s.editing=true;s.composeAt=e.at;s.held=null;break;
  case "type":s.ime=e;break;
+ case "emojiTray":s.editing=true;s.emojiOpen=!s.emojiOpen;break;
+ case "insertEmoji":s.draft+=e.message;s.emojiOpen=false;s.editing=true;break;
  case "send":{
+   s.emojiOpen=false;
    const text=(s.ime?s.ime.parts.map(p=>p.text).join(""):s.draft).trim();
    if(text)s.rows.push({from:scene.me,text});
    s.draft="";s.editing=false;s.ime=null;s.insertAt=e.at;s.sentAt=e.at;break;}
+ case "inbox":case "members":s.held=null;s.editing=false;s.emojiOpen=false;push(e.op);break;
  case "profile":s.person=e.person;s.held=null;s.editing=false;push("profile");break;
  case "moments":push("moments");break;
  case "postDetail":s.post=e.post;s.postMenu=null;push("detail");break;
@@ -80,22 +84,30 @@ function chatHeader(members){
  const group=!scene.peer;
  const name=group?scene.group:scene.people[scene.peer].name;
  const count=group?`<span class="head-count" aria-label="${members.length} 名成员">${members.length} 人</span>`:"";
- const faces=group?members.slice(0,2):[scene.peer];
- return `<header class="bar chat-head"><div class="head-faces" aria-hidden="true">${faces.map(avatar).join("")}</div><div class="head-title"><strong>${esc(name)}</strong>${count}</div></header>`;
+ return `<header class="bar chat-head"><button class="inbox-link" ${attr("inbox")} aria-label="返回会话列表">${icon("back")}会话</button><div class="head-title"><strong>${esc(name)}</strong>${count}</div><button class="members-link" ${attr("members")} aria-label="查看会话成员">${icon("persons")}</button></header>`;
+}
+function inbox(s){
+ const last=s.rows.at(-1);
+ const title=scene.peer?scene.people[scene.peer].name:scene.group;
+ const preview=last?(last.text|| (last.image?"[图片]":"[小程序]")):"";
+ return nav("会话")+ `<div class="grouped"><button class="conversation-row" ${attr("back")}>${icon("chat")}<span><strong>${esc(title)}</strong><small>${esc(preview)}</small></span>${icon("next",true)}</button></div>`;
+}
+function members(){
+ return nav("会话成员")+ `<div class="scroll"><div class="grouped">${Object.entries(scene.people).map(([id,p])=>`<button class="row" ${attr("profile",id)}>${avatar(id)}<span>${esc(p.name)}</span><small>${id===scene.me?"我":""}</small>${icon("next",true)}</button>`).join("")}</div></div>`;
 }
 function composer(s,v){
  const field=s.editing
   ? (mode==="manual"?`<input id="draft" class="field" aria-label="输入消息" value="${esc(s.draft)}">`:`<div class="field">${esc(v.text)}<i class="cursor"></i></div>`)
   : `<button class="field empty" ${attr("compose")} aria-label="输入消息"></button>`;
  const send=s.editing?`<button class="send" ${attr("send")} ${v.text.trim()?"":"disabled"}>发送</button>`:"";
- return `<div class="composer ${s.editing?"editing":""}"><span class="sound-mark" aria-hidden="true">${icon("voice")}</span><div class="entry-field">${field}${icon("face")}</div><div class="compose-action">${send}<span class="add-mark" aria-hidden="true">${icon("plus")}</span></div></div>`;
+ return `<div class="composer ${s.editing?"editing":""}"><span class="sound-mark" aria-hidden="true">${icon("voice")}</span><div class="entry-field">${field}</div><button class="face-tool" ${attr("emojiTray")} aria-label="选择表情">${icon("face")}</button><div class="compose-action">${send}<span class="add-mark" aria-hidden="true">${icon("plus")}</span></div></div>${s.emojiOpen?`<div class="emoji-tray">${["🙂","👋","📷","⛴️","👍"].map(x=>`<button ${attr("insertEmoji",x)}>${x}</button>`).join("")}</div>`:""}`;
 }
 function chat(s,t){
  const v=typeView(s,t),members=Object.keys(scene.people);
  const opening=ease((t-(s.composeAt??-1))/.24);
  const closing=s.sentAt===undefined?0:1-ease((t-s.sentAt)/.22);
  const fraction=mode==="manual"?Number(s.editing):s.editing?opening:closing;
- const keyboard=fraction>0&&(mode!=="manual"||!matchMedia("(pointer:coarse)").matches);
+ const keyboard=fraction>0&&!s.emojiOpen&&(mode!=="manual"||!matchMedia("(pointer:coarse)").matches);
  const keyboardBlock=keyboard?'<div style="height:'+Math.round(254*fraction)+'px;flex:none;overflow:hidden">'+keys(v)+'</div>':"";
  return `${chatHeader(members)}<div class="log">${s.rows[0]?.timeLabel?"":`<div class="date">今天　${esc(scene.time)}</div>`}${s.rows.map((m,i)=>line(s,m,i,t)).join("")}</div>${composer(s,v)}${keyboardBlock}`+(s.held?`<div class="menu"><span>${icon("copy")}复制</span><button ${attr("translate",s.held)}>${icon("trans")}翻译</button><span>${icon("reply")}引用</span></div>`:"");
 }
@@ -128,7 +140,7 @@ const format=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}
 function screen(s,t){
  const view=s.stack.at(-1),el=document.createElement("section");el.className="page";
  el.dataset.key=JSON.stringify([view,...(view==="detail"?[s.post]:view==="moments"||view==="profile"?[s.person]:view==="mini"?[s.app]:[])]);
- el.innerHTML=({chat,profile,moments,detail,mini})[view](s,t)+(s.notice?notice(s,t):"");
+ el.innerHTML=({chat,profile,moments,detail,mini,inbox,members})[view](s,t)+(s.notice?notice(s,t):"");
  return el;
 }
 function layout(el,reset){
@@ -290,7 +302,7 @@ function interact(op,id){
  if(before!==s.stack.at(-1)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
   stage.lastElementChild.animate([{transform:op==="back"?"translateX(-36px)":"translateX(45px)",opacity:.8},{transform:"translateX(0)",opacity:1}],{duration:180,easing:"ease-out"});
  }
- if(op==="compose")$("#draft")?.focus();
+ if(op==="compose"||op==="insertEmoji")$("#draft")?.focus();
 }
 $("#stage").addEventListener("pointerdown",e=>{clearTimeout(heldTimer);holdUsed=false;const b=e.target.closest('[data-op="hold"]');if(b)heldTimer=setTimeout(()=>{holdUsed=true;interact("hold",b.dataset.id)},480)});
 for(const ev of ["pointerup","pointercancel","pointerleave"])$("#stage").addEventListener(ev,()=>clearTimeout(heldTimer));

@@ -47,6 +47,25 @@ class OfflinePreview(unittest.TestCase):
             field = page.locator(".entry-field").bounding_box()
             self.assertLessEqual(field["y"] + field["height"], keyboard["y"])
 
+    def test_chat_navigation_and_emoji_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "chat.html"
+            package(*load_scene(TEMPLATES / "harbor/scene.json"), preview)
+            page = self.browser.new_page()
+            self.addCleanup(page.close)
+            page.goto(preview.as_uri())
+            page.get_by_label("返回会话列表").click()
+            page.locator(".conversation-row").click()
+            page.get_by_label("查看会话成员").click()
+            page.locator('.grouped [data-id="lan"]').click()
+            self.assertIn("阿岚", page.locator(".identity").inner_text())
+            page.locator('[data-op="back"]').click()
+            page.locator('[data-op="back"]').click()
+            page.get_by_label("选择表情").click()
+            page.locator('[data-op="insertEmoji"]').first.click()
+            page.locator(".send").click()
+            self.assertIn("🙂", page.locator(".mine").last.inner_text())
+
     def test_seven_interactions_in_manual_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
             preview = Path(tmp) / "demo.html"

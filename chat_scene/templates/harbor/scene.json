@@ -42,7 +42,12 @@
       "id": "depart",
       "from": "lan",
       "text": "我先去排队，你们慢慢来。",
-      "timeLabel": "今天 16:32"
+      "timeLabel": "16:35"
+    },
+    {
+      "id": "queue",
+      "from": "lan",
+      "text": "我在二号口旁边。"
     },
     {
       "id": "platform",
@@ -52,8 +57,7 @@
     {
       "id": "bags",
       "from": "lin",
-      "text": "相机带好了。",
-      "timeLabel": "今天 16:35"
+      "text": "相机带好了。"
     },
     {
       "id": "weather",
@@ -90,6 +94,7 @@
   ],
   "initial": [
     "depart",
+    "queue",
     "platform",
     "bags",
     "weather",

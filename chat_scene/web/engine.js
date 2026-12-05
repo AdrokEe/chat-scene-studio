@@ -5,7 +5,7 @@ const messages = byId(scene.messages), programs = byId(scene.programs);
 const $ = sel => document.querySelector(sel);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const attr = (op,id="") => `data-op="${op}" data-id="${esc(id)}"`;
-const icons={back:"m15 4-8 8 8 8", next:"m9 5 7 7-7 7", persons:"M2 20q0-6 6-6t6 6M8 4a4 4 0 1 0 .1 0Zm8 1q6 1 2 7m-2 3q5 0 6 5", chat:"M3 4h18v13h-9l-6 4v-4H3z", face:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7 14q5 6 10 0M8 9h.1M16 9h.1",plus:"M12 4v16M4 12h16",trans:"M2 5h12M8 2v3M4 8q2 4 8 7M12 6q-1 5-9 10M13 21l4-11 5 11m-7-3h5",copy:"M8 8h12v13H8zM16 5V3H4v14h1",reply:"M10 5 3 11l7 6v-4q6-1 11 5-1-10-11-9z",pin:"M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z",heart:"M20 5c-3-3-6-1-8 1C9 2 5 2 3 6s0 7 9 14c9-7 12-11 8-15z", grid:"M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z",check:"m4 12 5 5L20 6"};
+const icons={voice:"M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4",back:"m15 4-8 8 8 8", next:"m9 5 7 7-7 7", persons:"M2 20q0-6 6-6t6 6M8 4a4 4 0 1 0 .1 0Zm8 1q6 1 2 7m-2 3q5 0 6 5", chat:"M3 4h18v13h-9l-6 4v-4H3z", face:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7 14q5 6 10 0M8 9h.1M16 9h.1",plus:"M12 4v16M4 12h16",trans:"M2 5h12M8 2v3M4 8q2 4 8 7M12 6q-1 5-9 10M13 21l4-11 5 11m-7-3h5",copy:"M8 8h12v13H8zM16 5V3H4v14h1",reply:"M10 5 3 11l7 6v-4q6-1 11 5-1-10-11-9z",pin:"M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z",heart:"M20 5c-3-3-6-1-8 1C9 2 5 2 3 6s0 7 9 14c9-7 12-11 8-15z", grid:"M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z",check:"m4 12 5 5L20 6"};
 const icon=(n,sm=false)=>`<svg aria-hidden="true" class="ico ${sm?"sm":""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[n]}"/></svg>`;
 function avatar(id){const p=scene.people[id];return `<span class="avatar ${p.color}">${p.avatar?`<img alt="" src="${assets[p.avatar]}">`:esc([...p.name][0])}</span>`}
 function fresh(){return {stack:["chat"],rows:scene.initial.map(id=>messages.get(id)),translated:new Set(),likes:new Set(),confirmed:new Set(),person:null,app:null,post:null,postMenu:null,comments:new Map(),notice:null,held:null,editing:false,draft:"",ime:null,screenAt:-99,noticeAt:-99,insertAt:-99}}
@@ -68,12 +68,27 @@ function line(s,m,i,t){
   body=m.translation?`<button class="bubble ${s.held===m.id?"focus":""}" ${attr("hold",m.id)}>${esc(m.text)}</button>${tr}`:`<div class="bubble">${esc(m.text)}</div>`;
  }
  const k=i===s.rows.length-1?ease((t-s.insertAt)/.23):1;
+ const follows=i>0&&!m.timeLabel&&s.rows[i-1].from===m.from;
  const name=!mine&&!scene.peer?`<div class="by">${esc(scene.people[m.from].name)}</div>`:"";
- return `${m.timeLabel?`<div class="date stamp">${esc(m.timeLabel)}</div>`:""}<div class="line ${mine?"mine":""}" style="opacity:${k};transform:translateY(${(1-k)*7}px)"><button aria-label="查看${esc(scene.people[m.from].name)}的资料" ${attr("profile",m.from)}>${avatar(m.from)}</button><div class="message-body">${name}${body}</div></div>`;
+ return `${m.timeLabel?`<div class="date stamp">${esc(m.timeLabel)}</div>`:""}<div class="line ${mine?"mine":""} ${follows?"continuation":""}" style="opacity:${k};transform:translateY(${(1-k)*7}px)"><button aria-label="查看${esc(scene.people[m.from].name)}的资料" ${attr("profile",m.from)}>${avatar(m.from)}</button><div class="message-body">${name}${body}</div></div>`;
 }
 function keys(v){
  const rows=["qwertyuiop","asdfghjkl","⇧zxcvbnm⌫"];
  return `<div class="keyboard" style="height:254px"><div class="candidates"><b>${esc(v.candidate||"，")}</b><small>简体拼音</small></div>`+rows.map(r=>`<div class="keyrow">${[...r].map(k=>`<span class="key ${"⇧⌫".includes(k)?"mod":""} ${v.key===k?"hit":""}">${k}</span>`).join("")}</div>`).join("")+`<div class="keyrow"><span class="key mod">123</span><span class="key">，</span><span class="key space">空格</span><span class="key">。</span><span class="key mod">↵</span></div></div>`;
+}
+function chatHeader(members){
+ const group=!scene.peer;
+ const name=group?scene.group:scene.people[scene.peer].name;
+ const count=group?`<span class="head-count" aria-label="${members.length} 名成员">${members.length} 人</span>`:"";
+ const faces=group?members.slice(0,2):[scene.peer];
+ return `<header class="bar chat-head"><div class="head-faces" aria-hidden="true">${faces.map(avatar).join("")}</div><div class="head-title"><strong>${esc(name)}</strong>${count}</div></header>`;
+}
+function composer(s,v){
+ const field=s.editing
+  ? (mode==="manual"?`<input id="draft" class="field" aria-label="输入消息" value="${esc(s.draft)}">`:`<div class="field">${esc(v.text)}<i class="cursor"></i></div>`)
+  : `<button class="field empty" ${attr("compose")} aria-label="输入消息"></button>`;
+ const send=s.editing?`<button class="send" ${attr("send")} ${v.text.trim()?"":"disabled"}>发送</button>`:"";
+ return `<div class="composer ${s.editing?"editing":""}"><span class="sound-mark" aria-hidden="true">${icon("voice")}</span><div class="entry-field">${field}${icon("face")}</div><div class="compose-action">${send}<span class="add-mark" aria-hidden="true">${icon("plus")}</span></div></div>`;
 }
 function chat(s,t){
  const v=typeView(s,t),members=Object.keys(scene.people);
@@ -82,8 +97,7 @@ function chat(s,t){
  const fraction=mode==="manual"?Number(s.editing):s.editing?opening:closing;
  const keyboard=fraction>0&&(mode!=="manual"||!matchMedia("(pointer:coarse)").matches);
  const keyboardBlock=keyboard?'<div style="height:'+Math.round(254*fraction)+'px;flex:none;overflow:hidden">'+keys(v)+'</div>':"";
- const field=s.editing?(mode==="manual"?`<input id="draft" class="field" aria-label="输入消息" value="${esc(s.draft)}">`:`<div class="field">${esc(v.text)}<i class="cursor"></i></div>`):`<button class="field empty" ${attr("compose")}>发消息…</button>`;
- return `<header class="bar"><div><strong>${esc(scene.peer?scene.people[scene.peer].name:scene.group)}</strong><small>${scene.peer?"私聊":members.length+" 人群聊"}</small></div><div class="cluster">${(scene.peer?[scene.peer]:members.slice(0,4)).map(avatar).join("")}</div></header><div class="log">${s.rows[0]?.timeLabel?"":`<div class="date">今天　${esc(scene.time)}</div>`}${s.rows.map((m,i)=>line(s,m,i,t)).join("")}</div><div class="composer ${s.editing?"editing":""}">${icon("chat")}${field}${s.editing?`<button class="send" ${attr("send")} ${v.text.trim()?"":"disabled"}>发送</button>`:icon("face")+icon("plus")}</div>${keyboardBlock}`+(s.held?`<div class="menu"><span>${icon("copy")}复制</span><button ${attr("translate",s.held)}>${icon("trans")}翻译</button><span>${icon("reply")}引用</span></div>`:"");
+ return `${chatHeader(members)}<div class="log">${s.rows[0]?.timeLabel?"":`<div class="date">今天　${esc(scene.time)}</div>`}${s.rows.map((m,i)=>line(s,m,i,t)).join("")}</div>${composer(s,v)}${keyboardBlock}`+(s.held?`<div class="menu"><span>${icon("copy")}复制</span><button ${attr("translate",s.held)}>${icon("trans")}翻译</button><span>${icon("reply")}引用</span></div>`:"");
 }
 function profile(s){
  const p=scene.people[s.person], posts=scene.posts.filter(post=>post.from===s.person);

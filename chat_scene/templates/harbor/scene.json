@@ -10,7 +10,8 @@
       "handle": "lin.walks",
       "region": "福建 · 厦门",
       "bio": "周末喜欢出去走走。",
-      "color": "blue"
+      "color": "blue",
+      "avatar": "camera.jpg"
     },
     "mia": {
       "name": "Mia",
@@ -32,10 +33,22 @@
       "handle": "lan.days",
       "region": "福建 · 厦门",
       "bio": "今天戴了红围巾。",
-      "color": "coral"
+      "color": "coral",
+      "avatar": "scarf.jpg"
     }
   },
   "messages": [
+    {
+      "id": "depart",
+      "from": "lan",
+      "text": "我先去排队，你们慢慢来。",
+      "timeLabel": "今天 16:32"
+    },
+    {
+      "id": "platform",
+      "from": "mia",
+      "text": "好，我去找个好认的地方。"
+    },
     {
       "id": "bags",
       "from": "lin",
@@ -76,6 +89,8 @@
     }
   ],
   "initial": [
+    "depart",
+    "platform",
     "bags",
     "weather",
     "hello",

@@ -2,16 +2,92 @@
 
 #stage,.log,.scroll { touch-action: pan-y; overscroll-behavior-x: contain; }
 .bar { height: 54px; }
-.log { background: #eef1f2; padding: 12px 13px 15px; }
+.chat-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0,1fr) 52px;
+  gap: 0;
+  height: 47px;
+  padding: 0 13px;
+  background: #fafbfa;
+  border-color: #dadfdd;
+}
+.head-title { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.head-title strong { color: #1a2320; font-size: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.head-count { flex: none; padding: 2px 6px; border-radius: 7px; color: #44664b; background: #dfecdf; font: 600 12px/17px system-ui, sans-serif; }
+.head-faces { display: flex; align-items: center; }
+.head-faces .avatar { height: 22px; width: 22px; border-radius: 7px; border: 1px solid #fafbfa; font-size: 10px; }
+.head-faces .avatar + .avatar { margin: 6px 0 0 -7px; }
+.log { background: #eff0ef; padding: 12px 13px 14px; }
 .avatar { border-radius: 10px; }
-.line { gap: 9px; margin-bottom: 12px; }
-.message-body { min-width: 0; max-width: 78%; }
-.by { font-size: 12px; margin: 0 0 4px 2px; }
-.bubble { border-radius: 5px 12px 12px 12px; line-height: 1.48; padding: 9px 12px; }
-.mine .bubble { background: #cee8dd; border-radius: 12px 5px 12px 12px; }
+.line { gap: 10px; margin: 15px 0 0; }
+.line.continuation { margin-top: 8px; }
+.line .avatar { width: 40px; height: 40px; border-radius: 9px; vertical-align: top; }
+.line > button { display: block; flex: none; }
+.message-body { min-width: 0; max-width: min(76%, 277px); }
+.by { color: #626b68; font-size: 12px; line-height: 16px; margin: -1px 0 3px 1px; }
+.bubble {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  min-height: 40px;
+  width: fit-content;
+  padding: 8px 12px;
+  border-radius: 4px 11px 11px 11px;
+  color: #18221b;
+  font-size: 17px;
+  line-height: 24px;
+  box-shadow: none;
+}
+.mine .bubble { margin-left: auto; background: #a5e68d; border-radius: 11px 4px 11px 11px; }
+.line .bubble::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: -4px;
+  width: 7px;
+  height: 9px;
+  background: inherit;
+  clip-path: polygon(100% 0,100% 100%,0 32%);
+}
+.mine .bubble::before { left: auto; right: -4px; transform: scaleX(-1); }
+.mine .message-body { display: grid; justify-items: end; }
+.chat-photo { border-radius: 5px 11px 11px; }
+.date.stamp { margin: 20px 0 12px; color: #717b77; font-size: 12px; }
+.date.stamp:first-child { margin-top: 2px; }
+.date + .line { margin-top: 0; }
+.composer {
+  gap: 10px;
+  padding: 8px 12px 24px;
+  min-height: 72px;
+  border-top: 1px solid #d8ddda;
+  background: #f8faf8;
+  color: #29392e;
+}
+.composer.editing { min-height: 52px; padding-bottom: 7px; }
+.sound-mark,.add-mark { width: 27px; height: 27px; display: grid; place-items: center; }
+.sound-mark { border-radius: 9px; background: #e8eeea; }
+.sound-mark .ico { width: 19px; }
+.entry-field {
+  flex: 1;
+  min-width: 0;
+  height: 37px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 0;
+  background: white;
+  border: 1px solid #dbe1dc;
+  border-radius: 9px;
+}
+.entry-field .field { padding: 6px 10px; border: 0; background: transparent; font-size: 16px; line-height: 23px; height: 35px; }
+.entry-field .ico { width: 20px; opacity: .8; }
+.add-mark { border: 1.5px solid currentColor; border-radius: 50%; }
+.compose-action { flex: none; }
+.compose-action .send { padding: 7px 11px; border-radius: 8px; background: #267845; color: white; }
+.compose-action .send:enabled + .add-mark,.compose-action .send:disabled { display: none; }
+.cursor { border-color: #38894b; }
 .translation { margin-top: 4px; padding: 9px 12px; border: 0; border-left: 2px solid #93ada7; background: #fbfcfc; border-radius: 4px 10px 10px 4px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .translation small { color: #61716f; }
-.date.stamp { margin: 13px 0 16px; }
 .composer .send:disabled { opacity: .42; }
 .key { font-family: -apple-system, Arial, sans-serif; }
 .album-link { min-height: 66px; }

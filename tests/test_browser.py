@@ -23,6 +23,30 @@ class OfflinePreview(unittest.TestCase):
         cls.browser.close()
         cls.pw.stop()
 
+    def test_long_group_title_preserves_count_and_composer(self):
+        scene, assets = load_scene(TEMPLATES / "harbor/scene.json")
+        scene["group"] = "约在红色灯塔旁边碰面的周末搭船旅行小组" * 3
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "long-title.html"
+            package(scene, assets, preview)
+            page = self.browser.new_page(viewport={"width":390, "height":844})
+            self.addCleanup(page.close)
+            page.goto(preview.as_uri() + "?capture")
+            title = page.locator(".head-title strong")
+            self.assertTrue(title.evaluate("n=>n.scrollWidth>n.clientWidth"))
+            self.assertEqual(page.locator(".head-count").inner_text(), "3 人")
+            self.assertLess(title.bounding_box()["x"] + title.bounding_box()["width"],
+                            page.locator(".head-count").bounding_box()["x"])
+            page.evaluate("chatScene.seek(7.7)")
+            self.assertFalse(page.locator(".send").is_visible())
+            self.assertTrue(page.locator(".add-mark").is_visible())
+            page.evaluate("chatScene.seek(11.9)")
+            self.assertTrue(page.locator(".send").is_visible())
+            self.assertFalse(page.locator(".add-mark").is_visible())
+            keyboard = page.locator(".keyboard").bounding_box()
+            field = page.locator(".entry-field").bounding_box()
+            self.assertLessEqual(field["y"] + field["height"], keyboard["y"])
+
     def test_seven_interactions_in_manual_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
             preview = Path(tmp) / "demo.html"

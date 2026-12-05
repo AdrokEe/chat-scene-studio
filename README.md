@@ -4,7 +4,7 @@
 
 **[下载样片和可点击预览](https://github.com/AdrokEe/chat-scene-studio/releases/latest)** · [场景格式](chat_scene/schema.json) · [Agent 工作流](AGENTS.md)
 
-![灯塔见的四个连续操作画面，依次为长按翻译、拼音输入、群通知与船班提醒](docs/harbor-preview.webp)
+![灯塔见的三个群聊画面，依次为收到消息、拼音输入和回复送达](docs/harbor-preview.webp)
 
 ## 三步出预览
 
@@ -72,4 +72,4 @@ python -m chat_scene render my-scene/scene.json -o build/demo.mp4
 python -m unittest discover -s tests -v
 ```
 
-源码按 MIT 许可证发布。示例人物与对话为虚构内容，码头照片为本项目的 AI 生成示例素材。
+源码按 MIT 许可证发布。示例人物与对话为虚构内容，码头照片、相机头像和红围巾犬头像为本项目的 AI 生成示例素材。

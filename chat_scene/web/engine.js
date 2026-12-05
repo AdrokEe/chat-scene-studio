@@ -10,19 +10,19 @@ const icon=(n,sm=false)=>`<svg aria-hidden="true" class="ico ${sm?"sm":""}" view
 function avatar(id){const p=scene.people[id];return `<span class="avatar ${p.color}">${p.avatar?`<img alt="" src="${assets[p.avatar]}">`:esc([...p.name][0])}</span>`}
 function fresh(){return {stack:["chat"],rows:scene.initial.map(id=>messages.get(id)),translated:new Set(),likes:new Set(),confirmed:new Set(),person:null,app:null,notice:null,held:null,editing:false,draft:"",ime:null,screenAt:-99,noticeAt:-99,insertAt:-99}}
 function apply(s,e){
- const id=e.message;const page=s.stack.at(-1);const push=p=>{s.stack.push(p);s.screenAt=e.at};
+ const id=e.message;const push=p=>{s.stack.push(p);s.screenAt=e.at};
  switch(e.op){
  case "message":case "notify":
    if(!s.rows.some(x=>x.id===id))s.rows.push(messages.get(id));
    s.insertAt=e.at;if(e.op==="notify"){s.notice=id;s.noticeAt=e.at}break;
  case "hold":s.held=id;break;
  case "translate":s.translated.add(id);s.held=null;break;
- case "compose":s.editing=true;s.held=null;break;
+ case "compose":s.editing=true;s.composeAt=e.at;s.held=null;break;
  case "type":s.ime=e;break;
  case "send":{
    const text=(s.ime?s.ime.parts.map(p=>p.text).join(""):s.draft).trim();
    if(text)s.rows.push({from:scene.me,text});
-   s.draft="";s.editing=false;s.ime=null;s.insertAt=e.at;break;}
+   s.draft="";s.editing=false;s.ime=null;s.insertAt=e.at;s.sentAt=e.at;break;}
  case "profile":s.person=e.person;s.held=null;s.editing=false;push("profile");break;
  case "moments":push("moments");break;
  case "like":if(s.likes.has(e.post))s.likes.delete(e.post);else s.likes.add(e.post);break;
@@ -64,9 +64,13 @@ function keys(v){
 }
 function chat(s,t){
  const v=typeView(s,t),members=Object.keys(scene.people);
- const keyboard=s.editing&&(mode!=="manual"||!matchMedia("(pointer:coarse)").matches);
+ const opening=ease((t-(s.composeAt??-1))/.24);
+ const closing=s.sentAt===undefined?0:1-ease((t-s.sentAt)/.22);
+ const fraction=mode==="manual"?Number(s.editing):s.editing?opening:closing;
+ const keyboard=fraction>0&&(mode!=="manual"||!matchMedia("(pointer:coarse)").matches);
+ const keyboardBlock=keyboard?'<div style="height:'+Math.round(254*fraction)+'px;flex:none;overflow:hidden">'+keys(v)+'</div>':"";
  const field=s.editing?(mode==="manual"?`<input id="draft" class="field" aria-label="输入消息" value="${esc(s.draft)}">`:`<div class="field">${esc(v.text)}<i class="cursor"></i></div>`):`<button class="field empty" ${attr("compose")}>发消息…</button>`;
- return `<header class="bar"><div><strong>${esc(scene.group)}</strong><small>${members.length} 人群聊</small></div><div class="cluster">${members.slice(0,4).map(avatar).join("")}</div></header><div class="log"><div class="date">今天　${esc(scene.time)}</div>${s.rows.map((m,i)=>line(s,m,i,t)).join("")}</div><div class="composer ${s.editing?"editing":""}">${icon("chat")}${field}${s.editing?`<button class="send" ${attr("send")}>发送</button>`:icon("face")+icon("plus")}</div>${keyboard?keys(v):""}`+(s.held?`<div class="menu"><span>${icon("copy")}复制</span><button ${attr("translate",s.held)}>${icon("trans")}翻译</button><span>${icon("reply")}引用</span></div>`:"");
+ return `<header class="bar"><div><strong>${esc(scene.group)}</strong><small>${members.length} 人群聊</small></div><div class="cluster">${members.slice(0,4).map(avatar).join("")}</div></header><div class="log"><div class="date">今天　${esc(scene.time)}</div>${s.rows.map((m,i)=>line(s,m,i,t)).join("")}</div><div class="composer ${s.editing?"editing":""}">${icon("chat")}${field}${s.editing?`<button class="send" ${attr("send")}>发送</button>`:icon("face")+icon("plus")}</div>${keyboardBlock}`+(s.held?`<div class="menu"><span>${icon("copy")}复制</span><button ${attr("translate",s.held)}>${icon("trans")}翻译</button><span>${icon("reply")}引用</span></div>`:"");
 }
 function profile(s){const p=scene.people[s.person];const post=scene.posts.find(x=>x.from===s.person&&x.image);return nav("成员资料")+`<div class="scroll"><div class="identity"><div class="idhead">${avatar(s.person)}<div><h2>${esc(p.name)}</h2><div class="muted">@${esc(p.handle)}</div></div></div><p>${esc(p.bio)}</p></div><div class="grouped"><div class="row">所在地区<small>${esc(p.region)}</small></div><div class="row">共同群聊<small>${esc(scene.group)}</small></div></div><div class="grouped"><button class="row" ${attr("moments")}>朋友圈<span class="end">${post?`<img alt="" src="${assets[post.image]}">`:""}</span>${icon("next",true)}</button></div></div>`}
 function moments(s){const posts=scene.posts.filter(p=>p.from===s.person);return nav("朋友圈",scene.people[s.person].name)+`<div class="scroll">${posts.map(p=>`<article class="post"><header>${avatar(p.from)}<div><h3>${esc(scene.people[p.from].name)}</h3><span class="muted">${esc(p.time)}</span></div></header><p>${esc(p.text)}</p>${p.image?`<img class="wide" alt="朋友圈配图" src="${assets[p.image]}">`:""}<footer><span>${p.location?icon("pin",true)+" "+esc(p.location):""}</span><button ${attr("like",p.id)}>${icon("heart",true)}　${s.likes.has(p.id)?"已赞":"赞"}</button></footer></article>`).join("")||'<div class="emptyState">暂无动态</div>'}</div>`}
@@ -85,7 +89,12 @@ function layout(el,reset){
  if(log)log.scrollTop=reset===undefined?log.scrollHeight:reset;
  if(!el.querySelector(".menu"))return;
  const b=el.querySelector(".focus"),m=el.querySelector(".menu");
- if(b){m.style.top=Math.max(60,b.offsetTop-(log?.scrollTop||0)-m.offsetHeight-7)+"px";m.style.left="66px"}
+ if(b){
+  const origin=el.getBoundingClientRect(),target=b.getBoundingClientRect(),scale=origin.width/390;
+  const top=(target.top-origin.top)/scale-m.offsetHeight-7;
+  m.style.top=Math.max(60,top)+"px";
+  m.style.left=Math.max(12,Math.min(390-m.offsetWidth-12,(target.left-origin.left)/scale))+"px";
+ }
 }
 const labels={message:"群消息",hold:"长按消息",translate:"查看译文",compose:"输入回复",type:"拼音输入",send:"发送消息",profile:"查看成员资料",moments:"浏览朋友圈",like:"点赞",notify:"消息弹窗",openNotice:"返回群聊",mini:"打开小程序",confirm:"确认操作",back:"返回"};
 function draw(t,manualLayout=false){

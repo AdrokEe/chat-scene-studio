@@ -6,7 +6,6 @@ import mimetypes
 import shutil
 import sys
 import tempfile
-from bisect import bisect_left
 from pathlib import Path
 
 from jsonschema import Draft202012Validator

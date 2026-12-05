@@ -1,0 +1,78 @@
+"""Exercise author-visible paths in the packaged HTML."""
+from pathlib import Path
+import tempfile
+import unittest
+
+from chat_scene.cli import TEMPLATES, load_scene, package
+
+try:
+    from chat_scene.video import launch, sync_playwright
+except ImportError:
+    sync_playwright = None
+
+
+@unittest.skipUnless(sync_playwright, "install the video extra for browser tests")
+class OfflinePreview(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pw = sync_playwright().start()
+        cls.browser = launch(cls.pw)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+
+    def test_seven_interactions_in_manual_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "demo.html"
+            package(*load_scene(TEMPLATES / "harbor/scene.json"), preview)
+            page = self.browser.new_page(viewport={"width": 1100, "height": 950})
+            self.addCleanup(page.close)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(preview.as_uri())
+            page.locator("#manual").click()
+            bubble = page.locator('[data-op="hold"]')
+            bubble.hover()
+            page.mouse.down()
+            page.locator(".menu").wait_for(timeout=2500)
+            page.mouse.up()
+            bb = bubble.bounding_box()
+            menu = page.locator(".menu").bounding_box()
+            gap = bb["y"] - menu["y"] - menu["height"]
+            self.assertTrue(0 < gap < 12, gap)
+            page.locator('[data-op="translate"]').click()
+            self.assertIn("红色灯塔", page.locator(".translation").inner_text())
+            page.locator('[data-op="compose"]').click()
+            page.locator("#draft").fill("到啦，马上见！")
+            page.locator('[data-op="send"]').click()
+            self.assertIn("到啦，马上见！", page.locator(".mine").inner_text())
+            page.locator('[data-op="profile"][data-id="mia"]').last.click()
+            self.assertIn("mia.coast", page.locator(".idhead").inner_text())
+            page.locator('[data-op="moments"]').click()
+            page.locator('[data-op="like"]').click()
+            self.assertIn("已赞", page.locator("article footer").inner_text())
+            page.locator('[data-op="openNotice"]').click(timeout=5000)
+            page.locator('[data-op="mini"]').click()
+            page.locator('[data-op="confirm"]').click()
+            self.assertIn("16:55", page.locator(".note").inner_text())
+            page.locator('[data-op="back"]').click()
+            self.assertTrue(page.locator(".log").is_visible())
+            self.assertEqual(errors, [])
+
+    def test_alternate_scene_seek_and_reset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "other.html"
+            package(*load_scene(TEMPLATES / "listening/scene.json"), preview)
+            page = self.browser.new_page(viewport={"width":390,"height":844})
+            self.addCleanup(page.close)
+            page.goto(preview.as_uri() + "?capture")
+            page.evaluate("chatScene.seek(30.5)")
+            self.assertIn("已收藏场次", page.locator(".primary").inner_text())
+            page.evaluate("chatScene.seek(10)")
+            self.assertTrue(page.locator(".keyboard").is_visible())
+            page.evaluate("chatScene.seek(0)")
+            self.assertEqual(page.locator(".line").count(), 2)
+            self.assertFalse(page.locator("aside").is_visible())
+

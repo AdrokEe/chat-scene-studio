@@ -78,7 +78,7 @@ def render(scene, assets, output, fps, scale):
                    "-vcodec", "mjpeg", "-i", "pipe:0", "-i", str(wav), "-c:v", "libx264",
                    "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p",
                    "-vf", "scale=out_color_matrix=bt709:out_range=limited", "-colorspace", "bt709",
-                   "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a",
+                   "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-af", "volume=6dB", "-b:a",
                    "128k", "-movflags", "+faststart", str(result)]
             proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
             try:

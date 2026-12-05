@@ -4,6 +4,8 @@
 
 **[下载样片和可点击预览](https://github.com/AdrokEe/chat-scene-studio/releases/latest)** · [场景格式](chat_scene/schema.json) · [Agent 工作流](AGENTS.md)
 
+![灯塔见的四个连续操作画面，依次为长按翻译、拼音输入、群通知与船班提醒](docs/harbor-preview.webp)
+
 ## 三步出预览
 
 在仓库根目录使用 Python 3.10 或更高版本。

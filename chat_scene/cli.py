@@ -42,6 +42,8 @@ def load_scene(source):
         check(peer in people and peer != data["me"], "unknown or invalid direct chat peer")
         check(all(m["from"] in (peer, data["me"]) for m in messages.values()), "direct chat has a third sender")
     for post in posts.values():
+        check(all(uid in people for uid in post.get("likes", [])), "unknown like author")
+        check(post["text"] or post.get("image"), "empty post")
         check(all(c["from"] in people for c in post.get("comments", [])), "unknown comment author")
     for item in [*messages.values(), *posts.values()]:
         check(item["from"] in people, f"unknown author in {item['id']}")
@@ -85,19 +87,22 @@ def load_scene(source):
         elif op == "send":
             check(screen == "chat" and draft == "text", f"{pos}: type first")
             draft = False
+        elif op in ("members", "inbox", "feed"):
+            check(screen in (("chat", "inbox") if op == "feed" else ("chat",)), f"{pos}: wrong screen")
+            stack.append(op)
         elif op == "profile":
             person = e["person"]
-            check(screen == "chat" and person in people, f"{pos}: unknown member or wrong screen")
+            check(screen in ("chat", "members") and person in people, f"{pos}: unknown member or wrong screen")
             stack.append("profile")
         elif op == "moments":
             check(screen == "profile", f"{pos}: open member profile first")
             stack.append("moments")
         elif op in ("postDetail", "postMenu", "like", "comment"):
             post = posts.get(e["post"])
-            available = screen == "moments" or (screen == "detail" and detail == e["post"])
-            check(available and post and post["from"] == person, f"{pos}: post unavailable")
+            available = screen in ("moments", "feed") or (screen == "detail" and detail == e["post"])
+            check(available and post and (screen != "moments" or post["from"] == person), f"{pos}: post unavailable")
             if op == "postDetail":
-                check(screen == "moments", f"{pos}: open the album first")
+                check(screen in ("moments", "feed"), f"{pos}: open the album or feed first")
                 detail = e["post"]
                 stack.append("detail")
             if op == "comment":
@@ -119,11 +124,9 @@ def load_scene(source):
             if e.get("outcome") != "cancel":
                 stack.pop()
     assets = {}
-    for item in [*messages.values(), *posts.values(), *people.values()]:
-        for key in ("image", "avatar", "cover"):
-            if key not in item:
-                continue
-            name = item[key]
+    for item in [*messages.values(), *posts.values(), *people.values(), {"previewImages": list(data.get("emojiImages", {}).values())}]:
+        media = [item[key] for key in ("image", "avatar", "cover") if key in item]
+        for name in [*media, *item.get("previewImages", [])]:
             path = (source.parent / name).resolve()
             check(path.parent == source.parent.resolve() and path.is_file(), f"missing local asset: {name}")
             check(path.stat().st_size <= 12_000_000, f"image exceeds 12 MB: {name}")

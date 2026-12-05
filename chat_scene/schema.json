@@ -73,7 +73,7 @@
           },
           "text": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 4000
           },
           "location": {
@@ -102,6 +102,11 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 4000
+                },
+                "time": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
                 }
               },
               "required": [
@@ -110,6 +115,17 @@
               ],
               "additionalProperties": false
             }
+          },
+          "likes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+            },
+            "uniqueItems": true
+          },
+          "feed": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -624,6 +640,57 @@
               "duration"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "feed"
+              }
+            },
+            "required": [
+              "at",
+              "op"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "inbox"
+              }
+            },
+            "required": [
+              "at",
+              "op"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "members"
+              }
+            },
+            "required": [
+              "at",
+              "op"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -633,6 +700,44 @@
     "peer": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+    },
+    "unreadCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999
+    },
+    "newMessages": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999
+    },
+    "memberCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99999
+    },
+    "muted": {
+      "type": "boolean"
+    },
+    "feedScrollTop": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "emojiImages": {
+      "type": "object",
+      "maxProperties": 60,
+      "propertyNames": {
+        "minLength": 1,
+        "maxLength": 32
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[^:/\\\\]+\\.(jpg|jpeg|png|webp)$"
+      }
+    },
+    "showOpeningTime": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -709,6 +814,25 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 4000
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "gender": {
+          "enum": [
+            "male",
+            "female"
+          ]
+        },
+        "previewImages": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^[^:/\\\\]+\\.(jpg|jpeg|png|webp)$"
+          }
         }
       },
       "required": [
@@ -753,6 +877,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 4000
+        },
+        "sticker": {
+          "type": "boolean"
         }
       },
       "required": [

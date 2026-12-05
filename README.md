@@ -1,6 +1,6 @@
 # Chat Scene Studio
 
-用一份 JSON 把虚构的群聊写成可点击的 iPhone 竖屏场景，或者导出带操作音的 MP4。适合 Agent 批量制作聊天短片、分镜和功能演示。模拟内容在本地生成，翻译、朋友圈与小程序的数据都来自剧本。界面采用独立设计，项目与微信、Apple 无关联。
+用一份 JSON 把虚构的群聊写成可点击的 iPhone 竖屏场景，或者导出带操作音的 MP4。适合 Agent 批量制作聊天短片、分镜和功能演示。模拟内容在本地生成，翻译、朋友圈与小程序的数据都来自剧本。项目与微信、Apple 无关联。
 
 **[下载样片和可点击预览](https://github.com/AdrokEe/chat-scene-studio/releases/latest)** · [场景格式](chat_scene/schema.json) · [Agent 工作流](AGENTS.md)
 
@@ -37,6 +37,8 @@ python -m chat_scene render my-scene/scene.json -o build/demo.mp4
 | [harbor](chat_scene/templates/harbor/scene.json) | 群友在红灯塔碰面，翻译集合地点、发回复、看朋友圈，再从通知打开渡轮小程序，设置登船提醒。 |
 | [listening](chat_scene/templates/listening/scene.json) | 群友约在唱片店试听，切换为另一组人物、帖子和活动小程序，收藏试听场次。 |
 | [studio-door](chat_scene/templates/studio-door/scene.json) | 两人私聊，按段显示时间，译文在原消息下方单独展开。 |
+
+群聊导航栏按“群名(人数)”显示，人数默认取场景成员数。用 `memberCount` 指定完整群规模，`unreadCount` 设置返回按钮旁的未读数，`muted` 控制免打扰图标，`newMessages` 设置定位入口。朋友圈支持个人置顶相册、动态详情以及通过会话列表进入的好友动态流。时间轴可用 `inbox`、`members`、`feed` 打开对应页面。
 
 设置 `peer` 为对方成员 ID 可生成私聊。消息可用 `timeLabel` 插入时间分隔。人物的 `nickname`、`tags`、`cover`、`visibility` 分别控制昵称、标签、相册封面和可见范围说明。动态支持 `pinned` 和 `comments`，评论引用场景内人物。
 

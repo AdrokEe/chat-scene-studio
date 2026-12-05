@@ -34,8 +34,8 @@ class OfflinePreview(unittest.TestCase):
             page.goto(preview.as_uri() + "?capture")
             title = page.locator(".head-title strong")
             self.assertTrue(title.evaluate("n=>n.scrollWidth>n.clientWidth"))
-            self.assertEqual(page.locator(".head-count").inner_text(), "3 人")
-            self.assertLess(title.bounding_box()["x"] + title.bounding_box()["width"],
+            self.assertEqual(page.locator(".head-count").inner_text(), "(3)")
+            self.assertLessEqual(title.bounding_box()["x"] + title.bounding_box()["width"],
                             page.locator(".head-count").bounding_box()["x"])
             page.evaluate("chatScene.seek(7.7)")
             self.assertFalse(page.locator(".send").is_visible())
@@ -54,9 +54,11 @@ class OfflinePreview(unittest.TestCase):
             page = self.browser.new_page()
             self.addCleanup(page.close)
             page.goto(preview.as_uri())
+            self.assertEqual(page.locator(".unread").inner_text(), "10")
+            self.assertTrue(page.get_by_label("消息免打扰").is_visible())
             page.get_by_label("返回会话列表").click()
             page.locator(".conversation-row").click()
-            page.get_by_label("查看会话成员").click()
+            page.get_by_label("更多聊天信息").click()
             page.locator('.grouped [data-id="lan"]').click()
             self.assertIn("阿岚", page.locator(".identity").inner_text())
             page.locator('[data-op="back"]').click()
@@ -65,6 +67,27 @@ class OfflinePreview(unittest.TestCase):
             page.locator('[data-op="insertEmoji"]').first.click()
             page.locator(".send").click()
             self.assertIn("🙂", page.locator(".mine").last.inner_text())
+
+    def test_feed_and_contact_chat_keep_separate_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "multi.html"
+            package(*load_scene(TEMPLATES / "harbor/scene.json"), preview)
+            page = self.browser.new_page()
+            self.addCleanup(page.close)
+            page.goto(preview.as_uri())
+            page.evaluate("chatScene.seek(46)")
+            page.locator(".feed-list .wide").click()
+            self.assertTrue(page.locator(".discussion").is_visible())
+            page.evaluate("chatScene.seek(15.5)")
+            page.get_by_role("button", name="发消息").click()
+            self.assertEqual(page.locator(".head-title").inner_text(), "Mia")
+            page.get_by_label("输入消息").click()
+            page.locator("#draft").fill("一会儿见")
+            page.locator(".send").click()
+            self.assertIn("一会儿见", page.locator(".line").inner_text())
+            page.locator(".inbox-link").click()
+            page.locator(".bar [data-op=back]").click()
+            self.assertNotIn("一会儿见", page.locator(".log").inner_text())
 
     def test_seven_interactions_in_manual_mode(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -3,6 +3,8 @@
   "title": "灯塔见",
   "time": "16:42",
   "group": "周末搭船小组",
+  "unreadCount": 10,
+  "muted": true,
   "me": "lin",
   "people": {
     "lin": {
@@ -144,7 +146,7 @@
       "note": "16:55 提醒登船"
     }
   ],
-  "duration": 43.5,
+  "duration": 51,
   "timeline": [
     {
       "at": 1.1,
@@ -252,6 +254,25 @@
       "at": 41.3,
       "op": "message",
       "message": "end"
+    },
+    {
+      "at": 43.9,
+      "op": "inbox"
+    },
+    {
+      "at": 45.4,
+      "op": "feed"
+    },
+    {
+      "at": 47.3,
+      "op": "postMenu",
+      "post": "dock"
+    },
+    {
+      "at": 49.1,
+      "op": "swipeBack",
+      "outcome": "return",
+      "duration": 0.9
     }
   ]
 }

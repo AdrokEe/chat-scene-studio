@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chat-scene-studio"
-version = "0.2.2"
+version = "0.3.0"
 description = "Generate offline interactive mobile chat scenes and MP4s from JSON"
 requires-python = ">=3.10"
 dependencies = ["jsonschema>=4.18,<5"]

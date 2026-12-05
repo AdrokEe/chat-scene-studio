@@ -31,6 +31,18 @@ class AgentProduction(unittest.TestCase):
             self.assertNotEqual(second["directory"], result["directory"])
             self.assertEqual(second["title"], result["title"])
 
+    def test_local_base_resolves_from_recipe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = produce({"template": "harbor", "set": {"memberCount": 8}}, root, video=False)
+            path = root / "next.json"
+            base = Path(first["directory"]).relative_to(root) / first["files"]["scene"]
+            path.write_text(json.dumps({"baseScene": str(base), "set": {"title": "第二版"}}), encoding="utf8")
+            second = produce(path, root, video=False)
+            scene, assets = load_scene(Path(second["directory"]) / second["files"]["scene"])
+            self.assertEqual((scene["title"], scene["memberCount"]), ("第二版", 8))
+            self.assertIn("harbor.jpg", assets)
+
     def test_unknown_ids_and_failed_build_leave_no_run(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

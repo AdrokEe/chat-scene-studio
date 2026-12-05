@@ -14,7 +14,7 @@
 python -m chat_scene produce examples/lighthouse.json -o output
 ```
 
-Agent 可以用 `catalog` 列出模板与动作，用 `catalog --template harbor` 获取可编辑的完整 JSON 和 ID，用 `catalog --schema` 查询参数。配方的 `set` 递归合并对象、整体替换数组，`edit` 再按已有 ID 修改消息、帖子、小程序和会话列表项。自定义图片放在配方旁，同名文件优先于模板图。完整场景也能直接传给 `produce`。
+Agent 可以用 `catalog` 列出模板与动作，用 `catalog --template harbor` 获取可编辑的完整 JSON 和 ID，用 `catalog --schema` 查询参数。配方的 `set` 递归合并对象、整体替换数组，`edit` 再按已有 ID 修改消息、帖子、小程序和会话列表项。自定义图片放在配方旁，同名文件优先于模板图。完整场景也能直接传给 `produce`。想基于已有项目出变体时，把 `template` 换成 `"baseScene": "../original/scene.json"`，原场景目录自动提供素材。
 
 ```python
 from pathlib import Path

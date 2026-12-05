@@ -31,6 +31,8 @@ description: 用本地 Chat Scene Studio 制作和修改巨信 iPhone 聊天界�
 
 按剧情修改 `timeline` 时，`at` 是从片头开始的秒数，严格递增。打字使用 `compose → type → send`，译文使用 `hold → translate`，个人相册使用 `profile → moments`。给打字和侧滑留够各自的 duration。列表的初始角标在 `inboxRows` 和 `otherUnread`，时间轴用 `setThreadState`、`readThread`、`setTabBadge` 改变状态。
 
+已有项目可将配方中的 `template` 换成 `"baseScene": "../project/scene.json"`，继承自己的界面、素材和事件，继续用相同的 `set` 和 `edit`。路径相对于配方所在目录。
+
 ## 交付
 
 ```sh

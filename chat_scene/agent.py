@@ -43,16 +43,21 @@ def _merge(target, patch):
             target[key] = deepcopy(value)
 
 
-def _expand(spec):
+def _expand(spec, asset_dir):
     spec = deepcopy(spec)
     if not isinstance(spec, dict):
         raise ValueError("Expected a JSON object")
-    if "template" not in spec:
+    if not {"template", "baseScene"}.intersection(spec):
         return spec, None
-    extra = spec.keys() - {"template", "set", "edit"}
+    extra = spec.keys() - {"template", "baseScene", "set", "edit"}
     if extra:
         raise ValueError(f"Unknown recipe fields: {sorted(extra)}")
-    path = _template_path(spec["template"])
+    if "baseScene" in spec:
+        if "template" in spec or not isinstance(spec["baseScene"], str):
+            raise ValueError("Choose one template or one baseScene file path")
+        path = asset_dir / spec["baseScene"]
+    else:
+        path = _template_path(spec["template"])
     scene = _read(path)
     overrides, edits = spec.get("set", {}), spec.get("edit", {})
     if not isinstance(overrides, dict) or not isinstance(edits, dict):
@@ -62,7 +67,9 @@ def _expand(spec):
         if collection not in ("messages", "programs", "posts", "inboxRows") or not isinstance(patches, dict):
             raise ValueError(f"Unsupported edit collection: {collection}")
         rows = scene.get(collection, [])
-        if not isinstance(rows, list) or not all(isinstance(row, dict) and "id" in row and isinstance(row["id"], str) for row in rows):
+        if not isinstance(rows, list) or not all(
+            isinstance(row, dict) and isinstance(row.get("id"), str) for row in rows
+        ):
             raise ValueError(f"{collection} must be an array of objects with string IDs")
         items = {row["id"]: row for row in rows}
         for key, patch in patches.items():
@@ -81,8 +88,9 @@ def produce(spec, output_dir, *, asset_dir=None, video=True, fps=30, scale=2):
         spec = _read(path)
         if asset_dir is None:
             asset_dir = path.parent
-    scene, fallback = _expand(spec)
-    assets = validate_scene(scene, Path(asset_dir or "."), fallback)
+    asset_dir = Path(asset_dir or ".")
+    scene, fallback = _expand(spec, asset_dir)
+    assets = validate_scene(scene, asset_dir, fallback)
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     directory = output_dir / f"run-{uuid4().hex}"

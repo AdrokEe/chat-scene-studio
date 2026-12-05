@@ -1,6 +1,6 @@
 # Chat Scene Studio
 
-用一份 JSON 把虚构的群聊写成可点击的 iPhone 竖屏场景，或者导出带操作音的 MP4。适合 Agent 批量制作聊天短片、分镜和功能演示。模拟内容在本地生成，翻译、朋友圈与小程序的数据都来自剧本。项目与微信、Apple 无关联。
+用一份 JSON 把虚构的群聊写成可点击的 iPhone 竖屏场景，或者导出带操作音的 MP4。适合 Agent 批量制作聊天短片、分镜和功能演示。模拟内容在本地生成，翻译、朋友圈与小程序的数据都来自剧本。界面使用「巨信」作为演示名称。
 
 **[下载样片和可点击预览](https://github.com/AdrokEe/chat-scene-studio/releases/latest)** · [场景格式](chat_scene/schema.json) · [Agent 工作流](AGENTS.md)
 
@@ -34,6 +34,7 @@ python -m chat_scene render my-scene/scene.json -o build/demo.mp4
 
 | 模板 | 内容 |
 | --- | --- |
+| [address-book](chat_scene/templates/address-book/scene.json) | 从会话列表切到通讯录，打开联系人资料，侧滑返回，再从列表进群。 |
 | [harbor](chat_scene/templates/harbor/scene.json) | 群友在红灯塔碰面，翻译集合地点、发回复、看朋友圈，再从通知打开渡轮小程序，设置登船提醒。 |
 | [listening](chat_scene/templates/listening/scene.json) | 群友约在唱片店试听，切换为另一组人物、帖子和活动小程序，收藏试听场次。 |
 | [studio-door](chat_scene/templates/studio-door/scene.json) | 两人私聊，按段显示时间，译文在原消息下方单独展开。 |
@@ -75,3 +76,5 @@ python -m unittest discover -s tests -v
 ```
 
 源码按 MIT 许可证发布。示例人物与对话为虚构内容，码头照片、相机头像和红围巾犬头像为本项目的 AI 生成示例素材。
+
+会话入口可通过 `startScreen` 设为 `inbox` 或 `contacts`。`inboxRows` 定义各行的头像、预览、时间、置顶、未读红点、免打扰与草稿，`inboxOffset` 控制列表初始滚动距离。`directory` 的每条记录用 `person` 引用人物并用 `section` 指定字母分组。`memberIds` 只列当前会话成员，可与通讯录独立编排。

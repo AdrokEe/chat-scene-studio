@@ -89,6 +89,32 @@ class OfflinePreview(unittest.TestCase):
             page.locator(".bar [data-op=back]").click()
             self.assertNotIn("一会儿见", page.locator(".log").inner_text())
 
+    def test_home_tabs_directory_and_draft_round_trip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "directory.html"
+            package(*load_scene(TEMPLATES / "address-book/scene.json"), preview)
+            page = self.browser.new_page(viewport={"width": 390, "height": 844})
+            self.addCleanup(page.close)
+            page.goto(preview.as_uri() + "?capture")
+            self.assertEqual(page.locator(".list-head strong").inner_text(), "巨信(9)")
+            page.locator('.tabbar [data-op="contacts"]').click()
+            self.assertEqual(page.locator(".shortcut-icon").count(), 7)
+            page.get_by_label("定位 M", exact=True).click()
+            page.locator('.directory-list [data-id="mia"]').click()
+            self.assertIn("Mia", page.locator(".idhead").inner_text())
+            page.locator(".bar [data-op=back]").click()
+            page.locator('.tabbar [data-op="inbox"]').click()
+            page.locator('.thread-row[data-id="mia"]').click()
+            page.get_by_label("输入消息").click()
+            self.assertEqual(page.locator("#draft").input_value(), "一会见")
+            page.locator("#draft").fill("码头见")
+            page.locator(".send").click()
+            page.locator(".bar [data-op=back]").click()
+            self.assertIn("码头见", page.locator('.thread-row[data-id="mia"]').inner_text())
+            page.get_by_label("搜索", exact=True).click()
+            page.get_by_label("搜索会话与联系人").fill("Mia")
+            self.assertTrue(page.locator(".results [data-op=profile]").is_visible())
+
     def test_seven_interactions_in_manual_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
             preview = Path(tmp) / "demo.html"

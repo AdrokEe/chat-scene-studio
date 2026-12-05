@@ -9,7 +9,7 @@ const icons={upDouble:"m6 13 6-6 6 6m-12 5 6-6 6 6",mute:"M10.5 3.5a1.5 1.5 0 0 
 const icon=(n,sm=false)=>`<svg aria-hidden="true" class="ico ${sm?"sm":""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[n]}"/></svg>`;
 const dots = '<svg aria-hidden="true" viewBox="0 0 22 12" width="20" height="12" fill="currentColor"><circle cx="3" cy="6" r="1.65"/><circle cx="11" cy="6" r="1.65"/><circle cx="19" cy="6" r="1.65"/></svg>';
 function avatar(id){const p=scene.people[id];return `<span class="avatar ${p.color}">${p.avatar?`<img alt="" src="${assets[p.avatar]}">`:esc([...p.name][0])}</span>`}
-function fresh(){return {stack:["chat"],rows:scene.initial.map(id=>messages.get(id)),translated:new Set(),likes:new Set(),confirmed:new Set(),person:null,app:null,post:null,postMenu:null,comments:new Map(),notice:null,held:null,editing:false,draft:"",ime:null,screenAt:-99,noticeAt:-99,insertAt:-99}}
+function fresh(){return {stack:[scene.startScreen||"chat"],rows:scene.initial.map(id=>messages.get(id)),translated:new Set(),likes:new Set(),confirmed:new Set(),person:null,app:null,post:null,postMenu:null,comments:new Map(),notice:null,held:null,editing:false,draft:"",ime:null,screenAt:-99,noticeAt:-99,insertAt:-99}}
 function apply(s,e){
  const id=e.message;const push=p=>{s.stack.push(p);s.screenAt=e.at};
  switch(e.op){
@@ -26,10 +26,29 @@ function apply(s,e){
  case "send":{
    s.emojiOpen=false;
    const text=(s.ime?s.ime.parts.map(p=>p.text).join(""):s.draft).trim();
-   if(text)(s.stack.at(-1)==="privateChat"?s.privateRows.get(s.recipient):s.rows).push({from:scene.me,text});
+   if(text){
+     const view=s.stack.at(-1);
+     const rows=view==="archivedChat"?s.archives.get(s.entry.id):view==="privateChat"?s.privateRows.get(s.recipient):s.rows;
+     rows.push({from:scene.me,text});
+   }
    s.draft="";s.editing=false;s.ime=null;s.insertAt=e.at;s.sentAt=e.at;break;}
  case "jumpNew":s.jumped=true;break;
- case "feed":case "inbox":case "members":s.held=null;s.editing=false;s.emojiOpen=false;push(e.op);break;
+ case "inbox":case "contacts":case "discover":case "account":{
+   s.held=null;s.editing=false;s.emojiOpen=false;
+   if(s.stack.at(-1)==="chat"&&(s.stack.at(-2) in homeTabs))s.stack.pop();
+   if(s.stack.at(-1) in homeTabs){s.stack[s.stack.length-1]=e.op;s.screenAt=-99}else push(e.op);
+   break;}
+ case "openChat":
+   if(s.stack.at(-2)==="chat"){s.stack.pop();s.screenAt=e.at}else push("chat");break;
+ case "collection":s.collection=id;push("collection");break;
+ case "openThread":{
+   const row=threads(s).find(r=>r.id===id);
+   if(!row)break;
+   s.entry=row;s.archives??=new Map();
+   if(!s.archives.has(id))s.archives.set(id,[]);
+   s.held=null;s.editing=false;s.emojiOpen=false;s.draft=s.archivedDrafts?.get(id)??(row.draft?row.preview:"");
+   push("archivedChat");break;}
+ case "feed":case "members":s.held=null;s.editing=false;s.emojiOpen=false;push(e.op);break;
  case "profile":s.person=e.person;s.held=null;s.editing=false;push("profile");break;
  case "moments":push("moments");break;
  case "postDetail":s.post=e.post;s.postMenu=null;push("detail");break;
@@ -39,7 +58,9 @@ function apply(s,e){
  case "openNotice":s.notice=null;s.stack=["chat"];s.screenAt=e.at;break;
  case "mini":s.app=e.program;push("mini");break;
  case "confirm":s.confirmed.add(s.app);break;
- case "back":s.postMenu=null;if(s.stack.length>1){s.stack.pop();s.screenAt=e.at}break;
+ case "back":
+   if(s.stack.at(-1)==="archivedChat"){s.archivedDrafts??=new Map();s.archivedDrafts.set(s.entry.id,s.draft);s.draft="";s.editing=false;s.emojiOpen=false}
+   s.postMenu=null;if(s.stack.length>1){s.stack.pop();s.screenAt=e.at}break;
  }
 }
 function stateAt(t){
@@ -82,7 +103,7 @@ function line(s,m,i,t,peer=scene.peer){
  if(m.image)body=`<img class="chat-photo ${m.sticker?"sticker":""}" alt="群聊图片" src="${assets[m.image]}">`;
  else if(m.program)body=card(m);
  else {
-  const tr=s.translated.has(m.id)?`<div class="translation" style="opacity:${s.lastTranslation===m.id?ease((t-s.translationAt)/.22):1}"><span>${esc(m.translation)}</span><small>${icon("check",true)} 由微信提供翻译支持</small></div>`:"";
+  const tr=s.translated.has(m.id)?`<div class="translation" style="opacity:${s.lastTranslation===m.id?ease((t-s.translationAt)/.22):1}"><span>${esc(m.translation)}</span><small>${icon("check",true)} 由巨信提供翻译支持</small></div>`:"";
   body=m.translation?`<button class="bubble ${s.held===m.id?"focus":""}" ${attr("hold",m.id)}>${messageText(m.text)}</button>${tr}`:`<div class="bubble">${messageText(m.text)}</div>`;
  }
  const k=i===s.rows.length-1?ease((t-s.insertAt)/.23):1;
@@ -102,24 +123,19 @@ function chatHeader(members,peer=scene.peer){
  const silent=scene.muted&&(!peer||peer===scene.peer)?`<span class="silent" role="img" aria-label="消息免打扰">${icon("mute",true)}</span>`:"";
  return `<header class="bar chat-head ${group?"group-head":""}"><button class="inbox-link" ${attr(peer&&peer!==scene.peer?"back":"inbox")} aria-label="返回会话列表">${icon("back")}${badge}</button><div class="head-title"><strong>${esc(name)}</strong>${count}${silent}</div><button class="members-link" ${attr("members")} aria-label="更多聊天信息">${dots}</button></header>`;
 }
-function inbox(s){
- const last=s.rows.at(-1);
- const title=scene.peer?scene.people[scene.peer].name:scene.group;
- const preview=last?(last.text|| (last.image?"[图片]":"[小程序]")):"";
- return nav("微信")+ `<div class="grouped"><button class="conversation-row" ${attr("back")}>${icon("chat")}<span><strong>${esc(title)}</strong><small>${esc(preview)}</small></span>${icon("next",true)}</button><button class="row" ${attr("feed")}>朋友圈${icon("next",true)}</button></div>`;
-}
+const chatMembers=scene.memberIds??Object.keys(scene.people);
 function members(){
- return nav("聊天信息")+ `<div class="scroll"><div class="grouped">${Object.entries(scene.people).map(([id,p])=>`<button class="row" ${attr("profile",id)}>${avatar(id)}<span>${esc(p.name)}</span><small>${id===scene.me?"我":""}</small>${icon("next",true)}</button>`).join("")}</div></div>`;
+ return nav("聊天信息")+ `<div class="scroll"><div class="grouped">${chatMembers.map(id=>`<button class="row" ${attr("profile",id)}>${avatar(id)}<span>${esc(scene.people[id].name)}</span><small>${id===scene.me?"我":""}</small>${icon("next",true)}</button>`).join("")}</div></div>`;
 }
 function composer(s,v){
  const field=s.editing
   ? (mode==="manual"?`<input id="draft" class="field" aria-label="输入消息" value="${esc(s.draft)}">`:`<div class="field">${esc(v.text)}<i class="cursor"></i></div>`)
-  : `<button class="field empty" ${attr("compose")} aria-label="输入消息"></button>`;
+  : `<button class="field empty" ${attr("compose")} aria-label="输入消息">${esc(v.text)}</button>`;
  const send=s.editing?`<button class="send" ${attr("send")} ${v.text.trim()?"":"disabled"}>发送</button>`:"";
  return `<div class="composer ${s.editing?"editing":""}"><span class="sound-mark" aria-hidden="true">${icon("speaker")}</span><div class="entry-field">${field}${s.editing?"":icon("mic",true)}</div><button class="face-tool" ${attr("emojiTray")} aria-label="选择表情">${icon("face")}</button><div class="compose-action">${send}<span class="add-mark" aria-hidden="true">${icon("plus")}</span></div></div>${s.emojiOpen?`<div class="emoji-tray">${["🙂","👋","📷","⛴️","👍"].map(x=>`<button ${attr("insertEmoji",x)}>${x}</button>`).join("")}</div>`:""}`;
 }
 function chat(s,t,peer=scene.peer){
- const v=typeView(s,t),members=Object.keys(scene.people);
+ const v=typeView(s,t),members=chatMembers;
  const opening=ease((t-(s.composeAt??-1))/.24);
  const closing=s.sentAt===undefined?0:1-ease((t-s.sentAt)/.22);
  const fraction=mode==="manual"?Number(s.editing):s.editing?opening:closing;
@@ -131,7 +147,7 @@ function profile(s){
  const p=scene.people[s.person], posts=scene.posts.filter(post=>post.from===s.person);
  const previews=p.previewImages??posts.filter(post=>post.image).slice(0,3).map(post=>post.image);
  const thumbs=previews.map(name=>`<img alt="" src="${assets[name]}">`).join("");
- const info=[["昵称",p.nickname],["微信号",p.handle],["地区",p.region]].filter(([,v])=>v).map(([k,v])=>`<div>${k}：${esc(v)}</div>`).join("");
+ const info=[["昵称",p.nickname],["巨信号",p.handle],["地区",p.region]].filter(([,v])=>v).map(([k,v])=>`<div>${k}：${esc(v)}</div>`).join("");
  return nav("", "", `<button class="cap" ${attr("members")} aria-label="更多资料">${dots}</button>`)+`<div class="scroll"><div class="identity"><div class="idhead">${avatar(s.person)}<div><h2>${esc(p.name)}${p.gender?` <span class="gender">${p.gender==="male"?"♂":"♀"}</span>`:""}</h2><div class="muted">${info}</div></div></div></div><div class="profile-section"><div class="row">朋友资料<span class="end">${icon("next",true)}</span></div>${p.tags?.length?`<div class="row tag-row"><span>标签</span>${p.tags.map(esc).join("　")}</div>`:""}</div><div class="profile-section"><button class="row album-link" ${attr("moments")}>朋友圈<span class="end">${thumbs}</span>${icon("next",true)}</button>${p.channel?`<div class="row"><span>视频号</span>${esc(p.channel)} <span class="end">${icon("next",true)}</span></div>`:""}</div><div class="profile-actions"><button ${attr("messagePerson",s.person)}>${icon("chat")} 发消息</button><button ${attr("callSheet",s.person)}>${icon("video")} 音视频通话</button></div></div>`;
 }
 function postActions(s,p){
@@ -166,7 +182,7 @@ const format=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}
 function screen(s,t){
  const view=s.stack.at(-1),el=document.createElement("section");el.className="page";el.dataset.view=view;
  el.dataset.key=JSON.stringify([view,...(view==="detail"?[s.post]:view==="moments"||view==="profile"?[s.person]:view==="mini"?[s.app]:[])]);
- el.innerHTML=({chat,privateChat:(state,time)=>chat({...state,rows:state.privateRows.get(state.recipient)},time,state.recipient),profile,moments,detail,mini,inbox,members,feed})[view](s,t)+(s.notice?notice(s,t):"");
+ el.innerHTML=({chat,privateChat:(state,time)=>chat({...state,rows:state.privateRows.get(state.recipient)},time,state.recipient),profile,moments,detail,mini,inbox,members,feed,contacts,discover,account,collection,archivedChat})[view](s,t)+(s.notice?notice(s,t):"");
  return el;
 }
 function layout(el,reset){
@@ -175,6 +191,8 @@ function layout(el,reset){
   if(scroller)scroller.scrollTop=scrollMemory.get(el.dataset.key)||0;
   if(form)form.querySelector("input").value=commentDrafts.get(form.dataset.post)||"";
  }
+ const list=el.querySelector(".thread-list");
+ if(list&&!(mode==="manual"&&scrollMemory.has(el.dataset.key)))list.scrollTop=scene.inboxOffset||0;
  const log=el.querySelector(".log");
  if(log){
   const added=log.dataset.anchor&&[...log.querySelectorAll("[data-op=hold]")].find(n=>n.dataset.id===log.dataset.anchor)?.nextElementSibling;
@@ -191,7 +209,7 @@ function layout(el,reset){
   m.style.left=Math.max(12,Math.min(390-m.offsetWidth-12,(target.left-origin.left)/scale))+"px";
  }
 }
-const labels={message:"群消息",hold:"长按消息",translate:"查看译文",compose:"输入回复",type:"拼音输入",send:"发送消息",profile:"查看成员资料",moments:"个人相册",postDetail:"动态详情",postMenu:"动态操作",comment:"发表评论",like:"点赞",feed:"朋友圈",inbox:"会话列表",members:"聊天信息",notify:"消息弹窗",openNotice:"返回群聊",swipeBack:"侧滑返回",mini:"打开小程序",confirm:"确认操作",back:"返回"};
+const labels={message:"群消息",hold:"长按消息",translate:"查看译文",compose:"输入回复",type:"拼音输入",send:"发送消息",profile:"查看成员资料",moments:"个人相册",postDetail:"动态详情",postMenu:"动态操作",comment:"发表评论",like:"点赞",feed:"朋友圈",inbox:"会话列表",contacts:"通讯录",discover:"发现",openChat:"进入聊天",members:"聊天信息",notify:"消息弹窗",openNotice:"返回群聊",swipeBack:"侧滑返回",mini:"打开小程序",confirm:"确认操作",back:"返回"};
 const stage=$("#stage");
 const scrollMemory=new Map(), commentDrafts=new Map();
 stage.addEventListener("scroll",e=>{
@@ -294,7 +312,7 @@ function draw(t,manualLayout=false){
   if(next){
    const length=next.op==="hold"?.52:.24,u=1-(next.at-t)/length;
    if(u>=0){
-    const target=[...el.querySelectorAll("[data-op]")].findLast(n=>n.dataset.op===next.op&&(!n.dataset.id||n.dataset.id===(next.message||next.person||next.post||next.program)));
+    const target=[...el.querySelectorAll("[data-op]")].findLast(n=>n.dataset.op===next.op&&(!n.dataset.id||next.op==="openChat"||n.dataset.id===(next.message||next.person||next.post||next.program)));
     if(target){
      const r=target.getBoundingClientRect(),p=$("#phone").getBoundingClientRect(),scale=p.width/390;
      const size=13+16*ease(u);Object.assign(touch.style,{display:"block",left:(r.left+r.width/2-p.left)/scale+"px",top:(r.top+r.height/2-p.top)/scale+"px",width:size+"px",height:size+"px",opacity:String(Math.min(1,u*8))});
@@ -322,6 +340,20 @@ let heldTimer=null,holdUsed=false;
 function interact(op,id){
  if(mode!=="manual")beginManual();
  const s=manualState;if(op==="send"&&!s.draft.trim())return;
+ if(op==="searchHome"||op==="addHome"){directoryDialog(s,op);return}
+ if(op==="letter"){
+  locateContact(id);
+  return;
+ }
+ if(op==="openChat"||op==="openThread"){
+  const row=threads(s).find(r=>r.id===id);
+  if(row?.chapter&&window.frameElement?.hasAttribute("data-scene-host")){
+   window.parent.postMessage({type:"chat-scene-chapter",chapter:row.chapter,draft:row.draft?row.preview:""},"*");return;
+  }
+ }
+ if(op==="inbox"&&window.frameElement?.getAttribute("data-return-hub")==="yes"){
+  window.parent.postMessage({type:"chat-scene-home"},"*");return;
+ }
  if(op==="jumpNew"){apply(s,{op,at:now});draw(now,true);$(".log")?.scrollTo({top:0,behavior:"smooth"});return}
  if(op==="callSheet"){const dialog=document.createElement("dialog");dialog.innerHTML="<p>音视频通话演示</p><button>关闭</button>";$("#phone").append(dialog);dialog.querySelector("button").onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.showModal();return}
  if(op==="writeComment"){
@@ -335,7 +367,7 @@ function interact(op,id){
   if(incoming){clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>{if(mode==="manual"){apply(s,{...incoming,at:now-1});if(!drag?.front)draw(now,true)}},2600)}
  }
  draw(now,true);
- if(before!==s.stack.at(-1)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+ if(before!==s.stack.at(-1)&&!(before in homeTabs && op in homeTabs)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
   stage.lastElementChild.animate([{transform:op==="back"?"translateX(-36px)":"translateX(45px)",opacity:.8},{transform:"translateX(0)",opacity:1}],{duration:180,easing:"ease-out"});
  }
  if(op==="compose"||op==="insertEmoji")$("#draft")?.focus();
@@ -355,11 +387,11 @@ $("#stage").addEventListener("submit",e=>{
 $("#stage").addEventListener("input",e=>{if(e.target.matches(".comment-form input"))commentDrafts.set(e.target.form.dataset.post,e.target.value);if(e.target.id==="draft"){manualState.draft=e.target.value;$(".send").disabled=!e.target.value.trim()}});
 $("#stage").addEventListener("keydown",e=>{if(e.target.id==="draft"&&e.key==="Enter"&&!e.isComposing)interact("send","")});
 $("#title").textContent=scene.title;document.title=scene.title+" · Chat Scene Studio";$("#clock").textContent=scene.time.replace(/^0/,"");
-for(const e of scene.timeline.filter(e=>["hold","compose","profile","moments","postDetail","notify","mini","swipeBack","feed"].includes(e.op))){
+for(const e of scene.timeline.filter(e=>["hold","compose","profile","moments","postDetail","notify","mini","swipeBack","feed","contacts","openChat"].includes(e.op))){
  const b=document.createElement("button");b.dataset.time=e.at;b.innerHTML=`${e.op==="swipeBack"&&e.outcome==="cancel"?"短滑回弹":labels[e.op]} <time>${format(e.at)}</time>`;b.onclick=()=>seek(e.at+.32);$("#chapters").append(b);
 }
 const capture=new URLSearchParams(location.search).has("capture");
 document.body.classList.toggle("capture",capture);
 function resize(){if(capture)return;const mobile=innerWidth<=680,scale=Math.min(1,(innerWidth-(mobile?24:335))/390,(innerHeight-(mobile?120:56))/844);const box=$(".shell");box.style.width=390*scale+"px";box.style.height=844*scale+"px";$("#phone").style.transform=`scale(${scale})`}
 addEventListener("resize",resize);resize();seek(0);
-window.chatScene={seek,ready:Promise.all(Object.values(assets).map(src=>{const i=new Image();i.src=src;return i.decode()}))};
+window.chatScene={seek,resumeDraft(text){beginManual(false);manualState.draft=String(text);draw(now,true)},ready:Promise.all(Object.values(assets).map(src=>{const i=new Image();i.src=src;return i.decode()}))};

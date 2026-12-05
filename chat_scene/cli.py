@@ -51,9 +51,16 @@ def load_scene(source):
             check(item["program"] in apps, f"unknown program in {item['id']}")
         if "translation" in item:
             check("text" in item, "only text messages can have translations")
+    check(set(data.get("memberIds", [])) <= people.keys(), "unknown group member")
+    entries = data.get("inboxRows", [])
+    indexed(entries, "inbox row")
+    for entry in entries:
+        check(not entry.get("person") or entry["person"] in people, "unknown inbox contact")
+    contacts = [entry["person"] for entry in data.get("directory", [])]
+    check(len(set(contacts)) == len(contacts) and set(contacts) <= people.keys(), "invalid directory contacts")
     shown = set(data["initial"])
     check(shown <= messages.keys() and len(shown) == len(data["initial"]), "invalid initial messages")
-    stack, selected, person, notice, draft = ["chat"], None, None, None, False
+    stack, selected, person, notice, draft = [data.get("startScreen", "chat")], None, None, None, False
     last = -1
     detail = None
     for i, e in enumerate(data["timeline"]):
@@ -87,12 +94,24 @@ def load_scene(source):
         elif op == "send":
             check(screen == "chat" and draft == "text", f"{pos}: type first")
             draft = False
-        elif op in ("members", "inbox", "feed"):
-            check(screen in (("chat", "inbox") if op == "feed" else ("chat",)), f"{pos}: wrong screen")
-            stack.append(op)
+        elif op in ("inbox", "contacts", "discover", "account"):
+            tabs = ("inbox", "contacts", "discover", "account")
+            if screen in tabs:
+                stack[-1] = op
+            else:
+                check(op == "inbox" and screen == "chat", f"{pos}: wrong screen")
+                if len(stack) > 1 and stack[-2] in tabs:
+                    stack.pop()
+                    stack[-1] = op
+                else:
+                    stack.append(op)
+        elif op in ("openChat", "members", "feed"):
+            allowed = {"openChat": ("inbox",), "members": ("chat",), "feed": ("chat", "inbox", "discover")}
+            check(screen in allowed[op], f"{pos}: wrong screen")
+            stack.append("chat" if op == "openChat" else op)
         elif op == "profile":
             person = e["person"]
-            check(screen in ("chat", "members") and person in people, f"{pos}: unknown member or wrong screen")
+            check(screen in ("chat", "members", "contacts", "account") and person in people, f"{pos}: unknown member or wrong screen")
             stack.append("profile")
         elif op == "moments":
             check(screen == "profile", f"{pos}: open member profile first")
@@ -124,7 +143,7 @@ def load_scene(source):
             if e.get("outcome") != "cancel":
                 stack.pop()
     assets = {}
-    for item in [*messages.values(), *posts.values(), *people.values(), {"previewImages": list(data.get("emojiImages", {}).values())}]:
+    for item in [*messages.values(), *posts.values(), *people.values(), *entries, {"previewImages": [*data.get("emojiImages", {}).values(), *data.get("directoryIcons", {}).values()]}]:
         media = [item[key] for key in ("image", "avatar", "cover") if key in item]
         for name in [*media, *item.get("previewImages", [])]:
             path = (source.parent / name).resolve()
@@ -140,6 +159,7 @@ def package(data, assets, output):
     web = ROOT / "web"
     html = (web / "index.html").read_text(encoding="utf8")
     html = html.replace("/*STYLE*/", (web / "style.css").read_text(encoding="utf8"))
+    html = html.replace("/*DIRECTORY*/", (web / "directory.js").read_text(encoding="utf8"))
     html = html.replace("/*ENGINE*/", (web / "engine.js").read_text(encoding="utf8"))
     payload = json.dumps({"scene": data, "assets": assets}, ensure_ascii=True).replace("<", r"\u003c")
     html = html.replace("/*PAYLOAD*/", payload)

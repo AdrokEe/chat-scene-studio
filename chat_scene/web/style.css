@@ -248,3 +248,50 @@
 .group-head { height:49px; }
 .group-head .head-title strong,.group-head .head-count { font-size:16.6px; font-weight:500; }
 .group-head + .log .bubble { font-size:16.5px; }
+
+.list-head { position:relative; height:49px; flex:none; display:grid; place-items:center; background:#ededed; color:#171717; }
+.list-head strong { font-size:17px; font-weight:550; }
+.list-head>div { position:absolute; right:11px; display:flex; gap:5px; }
+.list-head button { width:34px; height:44px; display:grid; place-items:center; }
+.dir-icon { width:24px; height:24px; display:block; }
+.list-head .dir-icon { width:22px; height:22px; }
+.tabbar { flex:none; display:grid; grid-template-columns:repeat(4,1fr); background:#f7f7f7; height:70px; padding:4px 0 18px; border-top:1px solid #d7d7d7; }
+.tabbar button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:#151515; font-size:12px; line-height:15px; }
+.tabbar button[aria-current=page] {color:#07c160}
+.tabbar button>span {position:relative}
+.tabbar b { position:absolute; top:-3px; left:17px; min-width:17px; font:500 12px/17px Arial; padding:0 4px; color:white; background:#fa5151; border-radius:10px; }
+.thread-list,.directory-list { background:#fff; padding:0; position:relative; }
+.thread-list {padding-bottom:30px}
+.thread-row { width:100%; display:flex; align-items:center; gap:12px; text-align:left; padding:0 16px; min-height:70.2px; height:70.2px; background:#fff; position:relative; color:#191919; }
+.thread-row:after,.contact-row:after {content:"";position:absolute;left:74px;right:0;bottom:0;height:.5px;background:#ddd}
+.thread-row.pinned {background:#ededed}
+.thread-row .thread-picture,.thread-row .thread-picture img,.thread-row .thread-picture i {width:47px;height:47px;display:block;border-radius:5px;flex:none;object-fit:cover}
+.thread-picture {position:relative;background:#dedede}
+.thread-picture b {position:absolute;right:-4px;top:-3px;background:#fa5151;width:10px;height:10px;border-radius:50%}
+.thread-picture i,.archive-avatar {display:grid!important;place-items:center;color:white;background:#748d96;font:600 19px/1 sans-serif}
+.thread-row .thread-copy {min-width:0;flex:1;display:grid;gap:4px}
+.thread-top,.thread-bottom {display:flex;gap:5px;align-items:center;min-width:0}
+.thread-top strong,.thread-bottom>span {display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.thread-top strong {font-size:17px;line-height:22px;font-weight:400}
+.thread-top time {font-size:12px;line-height:16px;color:#aaa;flex:none;margin-left:auto;white-space:nowrap}
+.business-mark {color:#168bdc;display:flex;flex:none}
+.business-mark svg {width:17px;height:17px}
+.thread-row .thread-bottom {font-size:13px;color:#aaa;line-height:17px}
+.thread-bottom em {color:#d94c4e;font-style:normal}
+.thread-bottom .ico {margin-left:auto;color:#b5b5b5;width:14px;height:14px}
+.contact-row {position:relative;width:100%;min-height:54.6px;height:54.6px;padding:0 15.5px;display:flex;align-items:center;gap:15.5px;text-align:left;background:white;color:#191919;font-size:17px}
+.contact-row:after {left:70px}
+.contact-row>.avatar,.shortcut-icon {width:39px;height:39px;border-radius:4px;flex:none}
+.shortcut-icon {display:grid;place-items:center;color:white;overflow:hidden}
+.shortcut-icon img {width:100%;height:100%}
+.contact-section {background:#ededed;color:#777;padding:0 16px;font-size:13px;line-height:31.5px}
+.letter-rail {position:absolute;z-index:1;right:4px;top:48.5%;transform:translateY(-50%);display:flex;flex-direction:column;text-align:center}
+.letter-rail button {font:11px/17.2px Arial;height:17.2px;width:16px;color:#181818}
+.directory-dialog {width:min(340px,90%);border:0;border-radius:10px;padding:12px;max-height:70%;overflow:auto;color:#171717}
+.directory-dialog::backdrop {background:#0004}
+.directory-dialog>button,.directory-dialog>input {width:100%;padding:9px;text-align:center}
+.directory-dialog>input {background:#f4f4f4;border:0;border-radius:5px}
+.archive-avatar {width:39px;height:39px;border-radius:4px}
+
+.letter-rail { touch-action:none; user-select:none; }
+.business-mark {position:relative}.business-mark:after {content:"";position:absolute;right:0;bottom:1px;width:4px;height:4px;border-radius:50%;background:#32be59;box-shadow:-3px 1px #f6bd38;}

@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "title": "周末通讯录",
+  "time": "08:23",
+  "group": "周末搭船小组",
+  "startScreen": "inbox",
+  "unreadCount": 9,
+  "me": "lin",
+  "people": {
+    "lin": {
+      "name": "小林",
+      "color": "moss"
+    },
+    "lan": {
+      "name": "阿岚",
+      "color": "coral"
+    },
+    "mia": {
+      "name": "Mia",
+      "color": "ocean"
+    },
+    "ke": {
+      "name": "可可",
+      "color": "blue"
+    }
+  },
+  "directory": [
+    {
+      "person": "lan",
+      "section": "A"
+    },
+    {
+      "person": "ke",
+      "section": "K"
+    },
+    {
+      "person": "mia",
+      "section": "M"
+    }
+  ],
+  "inboxRows": [
+    {
+      "id": "photo",
+      "title": "城市散步摄影组",
+      "preview": "可可: 周六还是老地方碰面",
+      "time": "昨天",
+      "pinned": true,
+      "muted": true
+    },
+    {
+      "id": "ferry",
+      "title": "周末搭船小组",
+      "preview": "阿岚: 我到码头了",
+      "time": "8:16",
+      "current": true,
+      "dot": true
+    },
+    {
+      "id": "mia",
+      "title": "Mia",
+      "preview": "一会见",
+      "time": "昨天",
+      "draft": true,
+      "person": "mia"
+    }
+  ],
+  "memberIds": [
+    "lin",
+    "lan",
+    "mia"
+  ],
+  "messages": [
+    {
+      "id": "dock",
+      "from": "lan",
+      "text": "我到码头了"
+    }
+  ],
+  "initial": [
+    "dock"
+  ],
+  "posts": [],
+  "programs": [],
+  "duration": 14.4,
+  "timeline": [
+    {
+      "at": 3.1,
+      "op": "contacts"
+    },
+    {
+      "at": 6.8,
+      "op": "profile",
+      "person": "lan"
+    },
+    {
+      "at": 8.8,
+      "op": "swipeBack",
+      "duration": 0.85,
+      "outcome": "return"
+    },
+    {
+      "at": 10.8,
+      "op": "inbox"
+    },
+    {
+      "at": 13,
+      "op": "openChat"
+    }
+  ]
+}

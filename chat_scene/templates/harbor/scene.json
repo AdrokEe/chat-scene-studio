@@ -260,6 +260,10 @@
       "op": "inbox"
     },
     {
+      "at": 44.6,
+      "op": "discover"
+    },
+    {
       "at": 45.4,
       "op": "feed"
     },

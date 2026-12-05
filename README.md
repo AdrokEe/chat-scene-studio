@@ -56,7 +56,7 @@ python -m playwright install chromium
 python -m chat_scene render my-scene/scene.json -o build/demo.mp4
 ```
 
-默认逻辑画布 390 × 844，输出 780 × 1688、30 fps、H.264/AAC。可传 `--scale 3` 输出 1170 × 2532，或 `--fps 24`。渲染器也能使用已安装的 Chrome 或 Edge。中文渲染依赖系统字体，Linux 建议安装 Noto Sans CJK。录制仅包含手机画面。键音、提示音和按压位置跟随时间轴生成。
+默认逻辑画布 390 × 844，输出 780 × 1688、30 fps、H.264/AAC。可传 `--scale 3` 输出 1170 × 2532，或 `--fps 24`。渲染器也能使用已安装的 Chrome 或 Edge。中文渲染依赖系统字体，Linux 建议安装 Noto Sans CJK。录制仅包含手机画面。收消息时短振两下，发送时单振，键入时使用较轻的短触音。HTML 播放和 MP4 共用同一组采样与时间轴。音源取自手持 iPhone 6 的马达实录。[音源与许可](chat_scene/audio/SOURCE.md)
 
 ## 可直接改的模板
 

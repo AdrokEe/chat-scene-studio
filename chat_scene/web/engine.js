@@ -1,5 +1,6 @@
 "use strict";
-const {scene,assets} = JSON.parse(document.querySelector("#config").textContent);
+const {scene,assets,sound} = JSON.parse(document.querySelector("#config").textContent);
+const audio=sceneAudio(sound);
 const byId = items => new Map(items.map(item => [item.id,item]));
 const messages = byId(scene.messages), programs = byId(scene.programs);
 const $ = sel => document.querySelector(sel);
@@ -364,15 +365,15 @@ function draw(t,manualLayout=false){
  const active=[...$("#chapters").children].filter(b=>+b.dataset.time<=t).at(-1);
  for(const b of $("#chapters").children)b.classList.toggle("current",mode!=="manual"&&b===active);
 }
-function stop(){playing=false;$("#play").textContent="播放"}
+function stop(){audio.stop();playing=false;$("#play").textContent="播放"}
 function seek(t){stop();clearTimeout(notifyTimer);drag=null;mode="timeline";$("#manual").classList.remove("on");draw(Math.min(scene.duration,Math.max(0,t)))}
 function tick(ts){if(!playing)return;const t=Math.min(scene.duration,(ts-stamp)/1000);draw(t);if(t>=scene.duration)stop();else requestAnimationFrame(tick)}
-$("#play").onclick=()=>{if(playing){stop();return}seek(mode==="manual"||now>=scene.duration?0:now);playing=true;stamp=performance.now()-now*1000;$("#play").textContent="暂停";requestAnimationFrame(tick)};
+$("#play").onclick=()=>{if(playing){stop();return}seek(mode==="manual"||now>=scene.duration?0:now);playing=true;audio.timeline(now);stamp=performance.now()-now*1000;$("#play").textContent="暂停";requestAnimationFrame(tick)};
 $("#scrub").max=scene.duration;$("#scrub").oninput=e=>seek(+e.target.value);
 function beginManual(paint=true,previewMessage=true){
  stop();clearTimeout(notifyTimer);scrollMemory.clear();commentDrafts.clear();manualState=stateAt(now);
  if(manualState.ime){manualState.draft=typeView(manualState,now).text;manualState.ime=null}
- if(previewMessage&&now===0&&manualState.stack.at(-1)==="chat"){const first=scene.timeline.find(e=>e.op==="message");if(first)apply(manualState,first)}
+ if(previewMessage&&now===0&&manualState.stack.at(-1)==="chat"){const first=scene.timeline.find(e=>e.op==="message");if(first){apply(manualState,first);audio.hit("incoming")}}
  mode="manual";$("#manual").classList.add("on");if(paint)draw(now+1);
 }
 $("#manual").onclick=()=>{if(mode==="manual")seek(0);else beginManual()};
@@ -403,9 +404,10 @@ function interact(op,id){
  }
  const before=s.stack.at(-1);
  const e={op,at:now-1,message:id,person:id,program:id,post:id};apply(s,e);
+ audio.hit("press",op==="send"||op==="confirm"?1:.35);
  if(op==="moments"||op==="feed"){
   const incoming=scene.timeline.find(x=>x.op==="notify"&&!s.rows.some(m=>m.id===x.message));
-  if(incoming){clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>{if(mode==="manual"){apply(s,{...incoming,at:now-1});if(!drag?.front)draw(now,true)}},2600)}
+  if(incoming){clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>{if(mode==="manual"){apply(s,{...incoming,at:now-1});audio.hit("incoming");if(!drag?.front)draw(now,true)}},2600)}
  }
  draw(now,true);
  if(before!==s.stack.at(-1)&&!(before in homeTabs && op in homeTabs)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
@@ -431,6 +433,7 @@ stage.addEventListener("input",e=>{
  if(field.id!=="draft")return;
  const page=field.closest(".page"),log=page.querySelector(".log");
  const atBottom=log && log.scrollHeight-log.scrollTop-log.clientHeight<2;
+ if(e.isTrusted)audio.hit("key");
  manualState.draft=field.value;
  recordDraft(manualState);
  page.querySelector(".send").disabled=!field.value.trim();

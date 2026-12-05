@@ -10,6 +10,8 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
+from .sound import browser_sound
+
 ROOT = Path(__file__).resolve().parent
 TEMPLATES = ROOT / "templates"
 
@@ -177,7 +179,8 @@ def package(data, assets, output):
     html = html.replace("/*STATE*/", (web / "state.js").read_text(encoding="utf8"))
     html = html.replace("/*DIRECTORY*/", (web / "directory.js").read_text(encoding="utf8"))
     html = html.replace("/*ENGINE*/", (web / "engine.js").read_text(encoding="utf8"))
-    payload = json.dumps({"scene": data, "assets": assets}, ensure_ascii=True).replace("<", r"\u003c")
+    html = html.replace("/*SOUND*/", (web / "sound.js").read_text(encoding="utf8"))
+    payload = json.dumps({"scene": data, "assets": assets, "sound": browser_sound(data)}, ensure_ascii=True).replace("<", r"\u003c")
     html = html.replace("/*PAYLOAD*/", payload)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=output.parent, delete=False, suffix=".tmp") as f:

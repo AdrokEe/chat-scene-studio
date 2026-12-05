@@ -9,13 +9,28 @@ const icons={upDouble:"m6 13 6-6 6 6m-12 5 6-6 6 6",mute:"M10.5 3.5a1.5 1.5 0 0 
 const icon=(n,sm=false)=>`<svg aria-hidden="true" class="ico ${sm?"sm":""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[n]}"/></svg>`;
 const dots = '<svg aria-hidden="true" viewBox="0 0 22 12" width="20" height="12" fill="currentColor"><circle cx="3" cy="6" r="1.65"/><circle cx="11" cy="6" r="1.65"/><circle cx="19" cy="6" r="1.65"/></svg>';
 function avatar(id){const p=scene.people[id];return `<span class="avatar ${p.color}">${p.avatar?`<img alt="" src="${assets[p.avatar]}">`:esc([...p.name][0])}</span>`}
-function fresh(){return {stack:[scene.startScreen||"chat"],rows:scene.initial.map(id=>messages.get(id)),translated:new Set(),likes:new Set(),confirmed:new Set(),person:null,app:null,post:null,postMenu:null,comments:new Map(),notice:null,held:null,editing:false,draft:"",ime:null,screenAt:-99,noticeAt:-99,insertAt:-99}}
+function fresh(){const s={inbox:initialInbox(),chatCounters:{memberCount:scene.memberCount??chatMembers.length,newMessages:scene.newMessages||0},stack:[scene.startScreen||"chat"],rows:scene.initial.map(id=>messages.get(id)),translated:new Set(),likes:new Set(),confirmed:new Set(),person:null,app:null,post:null,postMenu:null,comments:new Map(),notice:null,held:null,editing:false,draft:"",ime:null,screenAt:-99,noticeAt:-99,insertAt:-99};
+ if(s.stack[0]==="chat")enterCurrent(s);return s;
+}
+function enterCurrent(s){const id=currentThreadId();readThread(s,id);s.draft=s.inbox.rows[id]?.draftText||"";s.editing=false;s.ime=null}
 function apply(s,e){
- const id=e.message;const push=p=>{s.stack.push(p);s.screenAt=e.at};
+ const previousThread=activeThreadId(s);
+ const id=e.thread??e.message;const push=p=>{s.stack.push(p);s.screenAt=e.at};
  switch(e.op){
- case "messagePerson":s.editing=false;s.emojiOpen=false;if(scene.peer===e.person){s.stack=["chat"]}else{(s.privateRows??=new Map());if(!s.privateRows.has(e.person))s.privateRows.set(e.person,[]);s.recipient=e.person;push("privateChat")}break;
+ case "setOtherUnread":setOtherUnread(s,e.value);break;
+ case "setChatState":chatPatch(s,e.patch);break;
+ case "setThreadState":threadPatch(s,e.thread,e.patch);break;
+ case "readThread":readThread(s,e.thread);break;
+ case "setTabBadge":setTabBadge(s,e.tab,e.value);break;
+ case "messagePerson":s.editing=false;s.emojiOpen=false;if(scene.peer===e.person){s.stack=["chat"];enterCurrent(s)}else{(s.privateRows??=new Map());if(!s.privateRows.has(e.person))s.privateRows.set(e.person,[]);s.recipient=e.person;push("privateChat");const id=activeThreadId(s);readThread(s,id);s.draft=s.inbox.rows[id]?.draftText||""}break;
  case "message":case "notify":
-   s.anchorTranslation=null;if(!s.rows.some(x=>x.id===id))s.rows.push(messages.get(id));
+   s.anchorTranslation=null;
+   if(!s.rows.some(x=>x.id===id)){
+    const m=messages.get(id), row=s.inbox.rows[currentThreadId()];
+    s.rows.push(m);
+    if(row){row.preview=messagePreview(m);row.time=scene.time;
+     if(s.stack.at(-1)!=="chat"&&m.from!==scene.me)row.unread=Math.min(99999,row.unread+1)}
+   }
    s.insertAt=e.at;if(e.op==="notify"){s.notice=id;s.noticeAt=e.at}break;
  case "hold":s.held=id;break;
  case "translate":s.anchorTranslation=id;s.translationAt=e.at;s.lastTranslation=id;s.translated.add(id);s.held=null;break;
@@ -30,23 +45,30 @@ function apply(s,e){
      const view=s.stack.at(-1);
      const rows=view==="archivedChat"?s.archives.get(s.entry.id):view==="privateChat"?s.privateRows.get(s.recipient):s.rows;
      rows.push({from:scene.me,text});
+     const row=s.inbox.rows[activeThreadId(s)];
+     if(row){row.preview=text;row.time=scene.time;row.draftText=""}
    }
    s.draft="";s.editing=false;s.ime=null;s.insertAt=e.at;s.sentAt=e.at;break;}
- case "jumpNew":s.jumped=true;break;
+ case "jumpNew":s.chatCounters.newMessages=0;break;
  case "inbox":case "contacts":case "discover":case "account":{
-   s.held=null;s.editing=false;s.emojiOpen=false;
+   recordDraft(s);s.held=null;s.editing=false;s.emojiOpen=false;
+   if(e.op!=="inbox")setTabBadge(s,e.op,0);
    if(s.stack.at(-1)==="chat"&&(s.stack.at(-2) in homeTabs))s.stack.pop();
    if(s.stack.at(-1) in homeTabs){s.stack[s.stack.length-1]=e.op;s.screenAt=-99}else push(e.op);
    break;}
  case "openChat":
+   enterCurrent(s);
    if(s.stack.at(-2)==="chat"){s.stack.pop();s.screenAt=e.at}else push("chat");break;
  case "collection":s.collection=id;push("collection");break;
  case "openThread":{
    const row=threads(s).find(r=>r.id===id);
    if(!row)break;
-   s.entry=row;s.archives??=new Map();
+   readThread(s,id);s.archives??=new Map();
+   const previous=s.archives.get(id);
+   s.entry={...row,historyPreview:previous?.length?s.entryHistory?.get(id):s.inbox.rows[id].preview};
+   (s.entryHistory??=new Map()).set(id,s.entry.historyPreview);
    if(!s.archives.has(id))s.archives.set(id,[]);
-   s.held=null;s.editing=false;s.emojiOpen=false;s.draft=s.archivedDrafts?.get(id)??(row.draft?row.preview:"");
+   s.held=null;s.editing=false;s.emojiOpen=false;s.draft=s.inbox.rows[id].draftText;
    push("archivedChat");break;}
  case "feed":case "members":s.held=null;s.editing=false;s.emojiOpen=false;push(e.op);break;
  case "profile":s.person=e.person;s.held=null;s.editing=false;push("profile");break;
@@ -55,13 +77,16 @@ function apply(s,e){
  case "postMenu":s.postMenu=s.postMenu===e.post?null:e.post;break;
  case "comment":s.comments.set(e.post,[...(s.comments.get(e.post)||[]),{from:scene.me,text:e.text}]);s.postMenu=null;break;
  case "like":s.postMenu=null;if(s.likes.has(e.post))s.likes.delete(e.post);else s.likes.add(e.post);break;
- case "openNotice":s.notice=null;s.stack=["chat"];s.screenAt=e.at;break;
+ case "openNotice":recordDraft(s);enterCurrent(s);s.notice=null;s.stack=["chat"];s.screenAt=e.at;break;
  case "mini":s.app=e.program;push("mini");break;
  case "confirm":s.confirmed.add(s.app);break;
  case "back":
-   if(s.stack.at(-1)==="archivedChat"){s.archivedDrafts??=new Map();s.archivedDrafts.set(s.entry.id,s.draft);s.draft="";s.editing=false;s.emojiOpen=false}
+   recordDraft(s);
+   if(activeThreadId(s)){s.draft="";s.editing=false;s.emojiOpen=false}
    s.postMenu=null;if(s.stack.length>1){s.stack.pop();s.screenAt=e.at}break;
  }
+ const visible=activeThreadId(s);
+ if(visible&&visible!==previousThread){readThread(s,visible);s.draft=s.inbox.rows[visible].draftText}
 }
 function stateAt(t){
  const s=fresh();
@@ -115,13 +140,19 @@ function keys(v){
  const rows=["qwertyuiop","asdfghjkl","⇧zxcvbnm⌫"];
  return `<div class="keyboard" style="height:291px"><div class="candidates"><b>${esc(v.candidate||"，")}</b><small>简体拼音</small></div>`+rows.map(r=>`<div class="keyrow">${[...r].map(k=>`<span class="key ${"⇧⌫".includes(k)?"mod":""} ${v.key===k?"hit":""}">${k}</span>`).join("")}</div>`).join("")+`<div class="keyrow"><span class="key mod">123</span><span class="key">，</span><span class="key space">空格</span><span class="key">。</span><span class="key mod">↵</span></div></div>`;
 }
-function chatHeader(members,peer=scene.peer){
+function chatHeader(s,members,peer=scene.peer){
  const group=!peer;
  const name=group?scene.group:scene.people[peer].name;
- const count=group?`<span class="head-count">(${scene.memberCount??members.length})</span>`:"";
- const badge=scene.unreadCount?`<span class="unread">${scene.unreadCount>99?"99+":scene.unreadCount}</span>`:"";
- const silent=scene.muted&&(!peer||peer===scene.peer)?`<span class="silent" role="img" aria-label="消息免打扰">${icon("mute",true)}</span>`:"";
- return `<header class="bar chat-head ${group?"group-head":""}"><button class="inbox-link" ${attr(peer&&peer!==scene.peer?"back":"inbox")} aria-label="返回会话列表">${icon("back")}${badge}</button><div class="head-title"><strong>${esc(name)}</strong>${count}${silent}</div><button class="members-link" ${attr("members")} aria-label="更多聊天信息">${dots}</button></header>`;
+ const count=group?`<span class="head-count">(${s.chatCounters.memberCount})</span>`:"";
+ const muted=s.inbox.rows[activeThreadId(s)]?.muted??(scene.muted&&(!peer||peer===scene.peer));
+ return conversationBar(s,name,count,muted,peer&&peer!==scene.peer?"back":"inbox",true);
+}
+function conversationBar(s,name,count,muted,back,showMembers){
+ const total=unreadTotal(s);
+ const badge=total?`<span class="unread">${formatBadge(total)}</span>`:"";
+ const silent=muted?`<span class="silent" role="img" aria-label="消息免打扰">${icon("mute",true)}</span>`:"";
+ const end=showMembers?`<button class="members-link" ${attr("members")} aria-label="更多聊天信息">${dots}</button>`:"";
+ return `<header class="bar chat-head ${count?"group-head":""}"><button class="inbox-link" ${attr(back)} aria-label="返回会话列表">${icon("back")}${badge}</button><div class="head-title"><strong>${esc(name)}</strong>${count}${silent}</div>${end}</header>`;
 }
 const chatMembers=scene.memberIds??Object.keys(scene.people);
 function members(){
@@ -141,7 +172,7 @@ function chat(s,t,peer=scene.peer){
  const fraction=mode==="manual"?Number(s.editing):s.editing?opening:closing;
  const keyboard=fraction>0&&!s.emojiOpen&&(mode!=="manual"||!matchMedia("(pointer:coarse)").matches);
  const keyboardBlock=keyboard?'<div style="height:'+Math.round(291*fraction)+'px;flex:none;overflow:hidden">'+keys(v)+'</div>':"";
- return `${chatHeader(members,peer)}<div class="log" data-anchor="${esc(s.anchorTranslation||'')}">${scene.showOpeningTime!==false&&s.rows.length&&!s.rows[0].timeLabel?`<div class="date stamp">今天 ${esc(scene.time)}</div>`:""}${s.rows.map((m,i)=>line(s,m,i,t,peer)).join("")}</div>${!peer&&scene.newMessages&&!s.jumped?`<button class="new-pill" ${attr("jumpNew")}>${icon("upDouble",true)} ${scene.newMessages}条新消息</button>`:""}${composer(s,v)}${keyboardBlock}`+(s.held?`<div class="menu"><span>${icon("copy")}复制</span><button ${attr("translate",s.held)}>${icon("trans")}翻译</button><span>${icon("reply")}引用</span></div>`:"");
+ return `${chatHeader(s,members,peer)}<div class="log" data-anchor="${esc(s.anchorTranslation||'')}">${scene.showOpeningTime!==false&&s.rows.length&&!s.rows[0].timeLabel?`<div class="date stamp">今天 ${esc(scene.time)}</div>`:""}${s.rows.map((m,i)=>line(s,m,i,t,peer)).join("")}</div>${!peer&&s.chatCounters.newMessages?`<button class="new-pill" ${attr("jumpNew")}>${icon("upDouble",true)} ${s.chatCounters.newMessages}条新消息</button>`:""}${composer(s,v)}${keyboardBlock}`+(s.held?`<div class="menu"><span>${icon("copy")}复制</span><button ${attr("translate",s.held)}>${icon("trans")}翻译</button><span>${icon("reply")}引用</span></div>`:"");
 }
 function profile(s){
  const p=scene.people[s.person], posts=scene.posts.filter(post=>post.from===s.person);
@@ -312,7 +343,7 @@ function draw(t,manualLayout=false){
   if(next){
    const length=next.op==="hold"?.52:.24,u=1-(next.at-t)/length;
    if(u>=0){
-    const target=[...el.querySelectorAll("[data-op]")].findLast(n=>n.dataset.op===next.op&&(!n.dataset.id||next.op==="openChat"||n.dataset.id===(next.message||next.person||next.post||next.program)));
+    const target=[...el.querySelectorAll("[data-op]")].findLast(n=>n.dataset.op===next.op&&(!n.dataset.id||next.op==="openChat"||n.dataset.id===(next.thread||next.message||next.person||next.post||next.program)));
     if(target){
      const r=target.getBoundingClientRect(),p=$("#phone").getBoundingClientRect(),scale=p.width/390;
      const size=13+16*ease(u);Object.assign(touch.style,{display:"block",left:(r.left+r.width/2-p.left)/scale+"px",top:(r.top+r.height/2-p.top)/scale+"px",width:size+"px",height:size+"px",opacity:String(Math.min(1,u*8))});
@@ -329,10 +360,10 @@ function seek(t){stop();clearTimeout(notifyTimer);drag=null;mode="timeline";$("#
 function tick(ts){if(!playing)return;const t=Math.min(scene.duration,(ts-stamp)/1000);draw(t);if(t>=scene.duration)stop();else requestAnimationFrame(tick)}
 $("#play").onclick=()=>{if(playing){stop();return}seek(mode==="manual"||now>=scene.duration?0:now);playing=true;stamp=performance.now()-now*1000;$("#play").textContent="暂停";requestAnimationFrame(tick)};
 $("#scrub").max=scene.duration;$("#scrub").oninput=e=>seek(+e.target.value);
-function beginManual(paint=true){
+function beginManual(paint=true,previewMessage=true){
  stop();clearTimeout(notifyTimer);scrollMemory.clear();commentDrafts.clear();manualState=stateAt(now);
  if(manualState.ime){manualState.draft=typeView(manualState,now).text;manualState.ime=null}
- if(now===0){const first=scene.timeline.find(e=>e.op==="message");if(first)apply(manualState,first)}
+ if(previewMessage&&now===0&&manualState.stack.at(-1)==="chat"){const first=scene.timeline.find(e=>e.op==="message");if(first)apply(manualState,first)}
  mode="manual";$("#manual").classList.add("on");if(paint)draw(now+1);
 }
 $("#manual").onclick=()=>{if(mode==="manual")seek(0);else beginManual()};
@@ -348,11 +379,12 @@ function interact(op,id){
  if(op==="openChat"||op==="openThread"){
   const row=threads(s).find(r=>r.id===id);
   if(row?.chapter&&window.frameElement?.hasAttribute("data-scene-host")){
+   readThread(s,id);
    window.parent.postMessage({type:"chat-scene-chapter",chapter:row.chapter,draft:row.draft?row.preview:""},"*");return;
   }
  }
  if(op==="inbox"&&window.frameElement?.getAttribute("data-return-hub")==="yes"){
-  window.parent.postMessage({type:"chat-scene-home"},"*");return;
+  recordDraft(s);window.parent.postMessage({type:"chat-scene-home"},"*");return;
  }
  if(op==="jumpNew"){apply(s,{op,at:now});draw(now,true);$(".log")?.scrollTo({top:0,behavior:"smooth"});return}
  if(op==="callSheet"){const dialog=document.createElement("dialog");dialog.innerHTML="<p>音视频通话演示</p><button>关闭</button>";$("#phone").append(dialog);dialog.querySelector("button").onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.showModal();return}
@@ -384,7 +416,7 @@ $("#stage").addEventListener("submit",e=>{
  commentDrafts.delete(form.dataset.post);
  apply(manualState,{op:"comment",post:form.dataset.post,text,at:now-1});draw(now,true);
 });
-$("#stage").addEventListener("input",e=>{if(e.target.matches(".comment-form input"))commentDrafts.set(e.target.form.dataset.post,e.target.value);if(e.target.id==="draft"){manualState.draft=e.target.value;$(".send").disabled=!e.target.value.trim()}});
+$("#stage").addEventListener("input",e=>{if(e.target.matches(".comment-form input"))commentDrafts.set(e.target.form.dataset.post,e.target.value);if(e.target.id==="draft"){manualState.draft=e.target.value;recordDraft(manualState);$(".send").disabled=!e.target.value.trim()}});
 $("#stage").addEventListener("keydown",e=>{if(e.target.id==="draft"&&e.key==="Enter"&&!e.isComposing)interact("send","")});
 $("#title").textContent=scene.title;document.title=scene.title+" · Chat Scene Studio";$("#clock").textContent=scene.time.replace(/^0/,"");
 for(const e of scene.timeline.filter(e=>["hold","compose","profile","moments","postDetail","notify","mini","swipeBack","feed","contacts","openChat"].includes(e.op))){
@@ -394,4 +426,28 @@ const capture=new URLSearchParams(location.search).has("capture");
 document.body.classList.toggle("capture",capture);
 function resize(){if(capture)return;const mobile=innerWidth<=680,scale=Math.min(1,(innerWidth-(mobile?24:335))/390,(innerHeight-(mobile?120:56))/844);const box=$(".shell");box.style.width=390*scale+"px";box.style.height=844*scale+"px";$("#phone").style.transform=`scale(${scale})`}
 addEventListener("resize",resize);resize();seek(0);
-window.chatScene={seek,resumeDraft(text){beginManual(false);manualState.draft=String(text);draw(now,true)},ready:Promise.all(Object.values(assets).map(src=>{const i=new Image();i.src=src;return i.decode()}))};
+function editInbox(change){
+ const state=mode==="manual"?manualState:stateAt(now);
+ change(state);
+ if(mode!=="manual"){beginManual(false,false);manualState=state}
+ draw(now,true);
+}
+window.chatScene={
+ seek,
+ getInboxState(){const state=mode==="manual"?manualState:stateAt(now);return structuredClone({...state.inbox,total:unreadTotal(state)})},
+ getChatState(){return {...(mode==="manual"?manualState:stateAt(now)).chatCounters}},
+ setChatState(patch){editInbox(s=>chatPatch(s,patch))},
+ setOtherUnread(value){editInbox(s=>setOtherUnread(s,value))},
+ setThreadState(id,patch){editInbox(s=>threadPatch(s,id,patch))},
+ readThread(id){editInbox(s=>threadPatch(s,id,{unread:0,dot:false}))},
+ setTabBadge(tab,value){editInbox(s=>setTabBadge(s,tab,value))},
+ resumeDraft(text,inbox){
+  beginManual(false,false);
+  if(inbox){
+   for(const [id,row] of Object.entries(inbox.rows))if(Object.hasOwn(manualState.inbox.rows,id))threadPatch(manualState,id,row);
+   manualState.inbox.otherUnread=inbox.otherUnread;
+   manualState.inbox.tabBadges={...inbox.tabBadges};
+  }
+  manualState.draft=String(text);draw(now,true);
+ },
+ ready:Promise.all(Object.values(assets).map(src=>{const i=new Image();i.src=src;return i.decode()}))};

@@ -5,3 +5,5 @@
 3. Choose the initial chat history and script the timeline. All times are seconds. For pinyin type events, each part has a pinyin string and a committed text segment including any punctuation. Ensure typing and swipeBack gestures complete before the next event. Give the audience time to see the result of both a short swipe cancellation and a committed return.
 4. Validate. Build a standalone HTML for preview. Render MP4 when the request includes video. Open the result at key actions and verify the authored content is readable.
 5. For engine changes, run the unit tests and browser smoke tests. Keep generated media and private scenes outside source control. Publish only intended fictional examples or approved assets.
+
+Use the `unread-states` template to animate badges. Define per-thread counts once in `inboxRows` and the unlisted count with `otherUnread`. Use timeline events or the preview JavaScript API for updates. See the state controls in README.md.

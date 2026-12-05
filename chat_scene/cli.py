@@ -53,7 +53,8 @@ def load_scene(source):
             check("text" in item, "only text messages can have translations")
     check(set(data.get("memberIds", [])) <= people.keys(), "unknown group member")
     entries = data.get("inboxRows", [])
-    indexed(entries, "inbox row")
+    thread_ids = set(indexed(entries, "inbox row")) or {"current"}
+    check(sum(bool(row.get("current")) for row in entries) <= 1, "multiple current inbox rows")
     for entry in entries:
         check(not entry.get("person") or entry["person"] in people, "unknown inbox contact")
     contacts = [entry["person"] for entry in data.get("directory", [])]
@@ -72,7 +73,13 @@ def load_scene(source):
         mid = e.get("message")
         if mid:
             check(mid in messages, f"{pos}: unknown message {mid}")
-        if op in ("message", "notify"):
+        if op in ("setThreadState", "readThread"):
+            check(e["thread"] in thread_ids, f"{pos}: unknown thread")
+        elif op == "openThread":
+            check(screen == "inbox" and e["thread"] in thread_ids, f"{pos}: unknown or unavailable thread")
+            check(not any(r["id"] == e["thread"] and r.get("current") for r in entries), f"{pos}: use openChat for the current thread")
+            stack.append("archivedChat")
+        elif op in ("message", "notify"):
             check(mid not in shown, f"{pos}: message already shown")
             shown.add(mid)
             if op == "notify":
@@ -159,6 +166,7 @@ def package(data, assets, output):
     web = ROOT / "web"
     html = (web / "index.html").read_text(encoding="utf8")
     html = html.replace("/*STYLE*/", (web / "style.css").read_text(encoding="utf8"))
+    html = html.replace("/*STATE*/", (web / "state.js").read_text(encoding="utf8"))
     html = html.replace("/*DIRECTORY*/", (web / "directory.js").read_text(encoding="utf8"))
     html = html.replace("/*ENGINE*/", (web / "engine.js").read_text(encoding="utf8"))
     payload = json.dumps({"scene": data, "assets": assets}, ensure_ascii=True).replace("<", r"\u003c")

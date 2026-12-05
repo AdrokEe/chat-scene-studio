@@ -78,3 +78,37 @@ python -m unittest discover -s tests -v
 源码按 MIT 许可证发布。示例人物与对话为虚构内容，码头照片、相机头像和红围巾犬头像为本项目的 AI 生成示例素材。
 
 会话入口可通过 `startScreen` 设为 `inbox` 或 `contacts`。`inboxRows` 定义各行的头像、预览、时间、置顶、未读红点、免打扰与草稿，`inboxOffset` 控制列表初始滚动距离。`directory` 的每条记录用 `person` 引用人物并用 `section` 指定字母分组。`memberIds` 只列当前会话成员，可与通讯录独立编排。
+
+## 用代码控制会话状态
+
+从 `unread-states` 模板开始。用 `inboxRows[].id` 定位会话。初始值和时间轴保存在同一份 scene.json 中，网页和 MP4 使用同一套逻辑。
+
+```json
+[
+  {"at": 1, "op": "setThreadState", "thread": "ferry", "patch": {"unread": 3, "preview": "我到码头了。", "time": "8:24"}},
+  {"at": 3, "op": "setThreadState", "thread": "ferry", "patch": {"muted": true, "previewCount": true}},
+  {"at": 5, "op": "readThread", "thread": "ferry"}
+]
+```
+
+| 字段 | 行为 |
+| --- | --- |
+| `unread` | 会话实际未读数。数字角标超过 99 显示 99+，首页标题保留实际合计。 |
+| `muted`、`badgeMode` | 免打扰或 `badgeMode: "dot"` 的会话只显示红点，未读数不计入首页合计。恢复 `muted: false, badgeMode: "auto"` 后重新计入。 |
+| `dot`、`previewCount` | `dot: true` 可单独点亮无数字红点。`previewCount: true` 在摘要前显示实际的 [N条]。 |
+| `draftText`、`preview`、`time` | 非空草稿优先显示，清空草稿恢复最新摘要。发送会更新摘要并清除草稿。 |
+| `pinned` | 置顶会话排在列表顶部。同组内沿用模板顺序。 |
+| `otherUnread` | 场景未展示会话的未读数（可用 `setOtherUnread` 修改），加上可计数会话的未读数就是首页、底栏和返回键共用的合计。旧模板的 `unreadCount` 作为初始合计兼容读取。 |
+
+`message` 和 `notify` 触发的是实际消息。收件会话在后台时累计未读，收件会话在前台时直接显示消息。打开会话会清除它的红点及未读数。`setThreadState` 可直接指定某个镜头的状态。用 `setTabBadge` 单独控制通讯录、发现或我的角标，值接受数字、`"dot"` 或 0，进入相应页签时清除。用 `setChatState` 控制群人数和聊天内的新消息定位条。
+
+打开单场景 HTML 后，可在浏览器控制台直接试改。修改会立即进入自由操作模式。`seek` 按时间轴重新计算，可反复回看同一秒的状态。
+
+```js
+chatScene.setThreadState("ferry", {unread: 6, pinned: true, draftText: "马上到"})
+chatScene.readThread("ferry")  // 清除这个会话的未读数和独立红点
+chatScene.setTabBadge("contacts", "dot")
+chatScene.setChatState({memberCount: 44, newMessages: 30})
+console.log(chatScene.getInboxState(), chatScene.getChatState())
+chatScene.seek(0)
+```

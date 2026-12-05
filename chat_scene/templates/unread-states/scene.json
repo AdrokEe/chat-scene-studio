@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "title": "码头消息",
+  "time": "08:23",
+  "group": "周末搭船小组",
+  "startScreen": "inbox",
+  "me": "lin",
+  "people": {
+    "lin": {
+      "name": "小林",
+      "color": "moss"
+    },
+    "lan": {
+      "name": "阿岚",
+      "color": "coral"
+    },
+    "mia": {
+      "name": "Mia",
+      "color": "ocean"
+    },
+    "ke": {
+      "name": "可可",
+      "color": "blue"
+    }
+  },
+  "directory": [
+    {
+      "person": "lan",
+      "section": "A"
+    },
+    {
+      "person": "ke",
+      "section": "K"
+    },
+    {
+      "person": "mia",
+      "section": "M"
+    }
+  ],
+  "inboxRows": [
+    {
+      "id": "photo",
+      "title": "城市散步摄影组",
+      "preview": "可可: 周六还是老地方碰面",
+      "time": "昨天",
+      "pinned": true,
+      "muted": true,
+      "unread": 3,
+      "previewCount": true
+    },
+    {
+      "id": "ferry",
+      "title": "周末搭船小组",
+      "preview": "阿岚: 我到码头了",
+      "time": "8:16",
+      "current": true,
+      "dot": false,
+      "unread": 0
+    },
+    {
+      "id": "mia",
+      "title": "Mia",
+      "preview": "一会见",
+      "time": "昨天",
+      "draft": true,
+      "person": "mia"
+    }
+  ],
+  "memberIds": [
+    "lin",
+    "lan",
+    "mia"
+  ],
+  "messages": [
+    {
+      "id": "dock",
+      "from": "lan",
+      "text": "我到码头了"
+    },
+    {
+      "id": "arrival",
+      "from": "mia",
+      "text": "我到二号口了。"
+    },
+    {
+      "id": "seat",
+      "from": "lan",
+      "text": "我在售票窗旁边。"
+    }
+  ],
+  "initial": [
+    "dock"
+  ],
+  "posts": [],
+  "programs": [],
+  "duration": 18,
+  "timeline": [
+    {
+      "at": 1.6,
+      "op": "message",
+      "message": "arrival"
+    },
+    {
+      "at": 3.4,
+      "op": "message",
+      "message": "seat"
+    },
+    {
+      "at": 5.7,
+      "op": "openChat"
+    },
+    {
+      "at": 8.4,
+      "op": "inbox"
+    },
+    {
+      "at": 9.8,
+      "op": "setThreadState",
+      "thread": "mia",
+      "patch": {
+        "pinned": true,
+        "draftText": "好，马上到。"
+      }
+    },
+    {
+      "at": 11.6,
+      "op": "setThreadState",
+      "thread": "photo",
+      "patch": {
+        "muted": false
+      }
+    },
+    {
+      "at": 13.6,
+      "op": "readThread",
+      "thread": "photo"
+    },
+    {
+      "at": 14.8,
+      "op": "setTabBadge",
+      "tab": "contacts",
+      "value": "dot"
+    },
+    {
+      "at": 16.4,
+      "op": "contacts"
+    }
+  ],
+  "otherUnread": 0
+}

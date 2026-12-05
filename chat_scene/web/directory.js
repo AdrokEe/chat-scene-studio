@@ -21,34 +21,33 @@ function glyph(key,active=false){
  const shape=shapes[key]||shapes.account;
  return `<svg class="dir-icon" aria-hidden="true" viewBox="0 0 24 24" fill="${active?"currentColor":"none"}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${shape}</svg>`;
 }
-function tabBar(active){
+function tabBar(s,active){
  return '<nav class="tabbar" aria-label="底部导航">'+Object.entries(homeTabs).map(([key,name])=>
-  `<button ${attr(key)} aria-current="${active===key?'page':'false'}"><span>${glyph(key,key===active)}${key==="inbox"&&scene.unreadCount?`<b>${scene.unreadCount>99?"99+":scene.unreadCount}</b>`:""}</span>${name}</button>`).join("")+'</nav>';
+  `<button ${attr(key)} aria-current="${active===key?'page':'false'}"><span>${glyph(key,key===active)}${tabBadge(key==="inbox"?unreadTotal(s):s.inbox.tabBadges[key])}</span>${name}</button>`).join("")+'</nav>';
 }
-function directoryHeader(view){
- const count=view==="inbox"&&scene.unreadCount?`(${scene.unreadCount})`:"";
+function directoryHeader(s,view){
+ const count=view==="inbox"&&unreadTotal(s)?`(${unreadTotal(s)})`:"";
  return `<header class="list-head"><strong>${homeTabs[view]}${count}</strong><div><button ${attr("searchHome")} aria-label="搜索">${glyph("search")}</button><button ${attr("addHome")} aria-label="添加">${glyph("add")}</button></div></header>`;
 }
 function threads(s){
- if(scene.inboxRows?.length)return scene.inboxRows.map(r=>{
-  const draft=s.archivedDrafts?.get(r.id), last=s.archives?.get(r.id)?.at(-1);
-  if(draft===undefined&&!last)return r;
-  return {...r,draft:!!draft,preview:draft||last?.text||(r.draft?"":r.preview)};
- });
- const m=s.rows.at(-1),p=scene.people[scene.peer||scene.me];
- return [{id:"current",current:true,title:scene.peer?p.name:scene.group,avatar:p.avatar,time:scene.time,preview:m?.text||(m?.image?"[图片]":m?.program?"[小程序]":""),muted:scene.muted}];
+ return stateRowSpecs().map(spec=>{
+  const row=s.inbox.rows[spec.id];
+  return {...spec,...row,draft:!!row.draftText,preview:row.draftText||row.preview};
+ }).sort((a,b)=>Number(b.pinned)-Number(a.pinned));
 }
 function directoryEntries(){
  return scene.directory??Object.entries(scene.people).map(([person,p])=>({person,section:/^[a-z]/i.test(p.name)?p.name[0].toUpperCase():"#"}));
 }
 function threadRow(r){
+ const badge=r.unread&&!r.muted&&r.badgeMode!=="dot"? `<b class="row-count" aria-label="${r.unread}条未读">${formatBadge(r.unread)}</b>`
+  :(r.dot||r.unread)?'<b aria-label="有未读消息"></b>':"";
  const picture=r.avatar?`<img src="${assets[r.avatar]}" alt="">`:`<i>${esc(r.title[0])}</i>`;
  return `<button class="conversation-row thread-row ${r.pinned?"pinned":""}" ${attr(r.current?"openChat":"openThread",r.id)}>
- <span class="thread-picture">${picture}${r.dot?'<b></b>':""}</span><span class="thread-copy"><span class="thread-top"><strong>${esc(r.title)}</strong>${r.business?'<i class="business-mark">'+glyph("enterprise")+'</i>':""}<time>${esc(r.time)}</time></span>
- <span class="thread-bottom"><span>${r.draft?'<em>[草稿] </em>':""}${esc(r.preview)}</span>${r.muted?icon("mute",true):""}</span></span></button>`;
+ <span class="thread-picture">${picture}${badge}</span><span class="thread-copy"><span class="thread-top"><strong>${esc(r.title)}</strong>${r.business?'<i class="business-mark">'+glyph("enterprise")+'</i>':""}<time>${esc(r.time)}</time></span>
+ <span class="thread-bottom"><span>${r.draft?'<em>[草稿] </em>':""}${!r.draft&&r.previewCount&&r.unread?`[${r.unread}条] `:""}${esc(r.preview)}</span>${r.muted?icon("mute",true):""}</span></span></button>`;
 }
 function inbox(s){
- return directoryHeader("inbox")+`<div class="scroll thread-list">${threads(s).map(threadRow).join("")}</div>`+tabBar("inbox");
+ return directoryHeader(s,"inbox")+`<div class="scroll thread-list">${threads(s).map(threadRow).join("")}</div>`+tabBar(s,"inbox");
 }
 function contactShortcut([key,title,color]){
  const img=scene.directoryIcons?.[key];
@@ -58,16 +57,16 @@ function contactShortcut([key,title,color]){
 function contactRow(id){
  return `<button class="contact-row" ${attr("profile",id)}>${avatar(id)}<span>${esc(scene.people[id].name)}</span></button>`;
 }
-function contacts(){
+function contacts(s){
  const groups=new Map();
  for(const {person,section} of directoryEntries()){if(!groups.has(section))groups.set(section,[]);groups.get(section).push(person)}
  const sections=[...groups].sort(([a],[b])=>("☆ABCDEFGHIJKLMNOPQRSTUVWXYZ#".indexOf(a)-"☆ABCDEFGHIJKLMNOPQRSTUVWXYZ#".indexOf(b)));
  const list=sections.map(([letter,ids])=>`<div class="contact-section" data-letter="${letter}">${letter}</div>${ids.map(contactRow).join("")}`).join("");
  const rail=[..."↑☆ABCDEFGHIJKLMNOPQRSTUVWXYZ#"].map(k=>`<button ${attr("letter",k)} aria-label="定位 ${k}">${k}</button>`).join("");
- return directoryHeader("contacts")+`<div class="scroll directory-list">${contactTools.slice(0,6).map(contactShortcut).join("")}<div class="contact-section">我的企业及企业联系人</div>${contactShortcut(contactTools[6])}${list}</div><div class="letter-rail">${rail}</div>`+tabBar("contacts");
+ return directoryHeader(s,"contacts")+`<div class="scroll directory-list">${contactTools.slice(0,6).map(contactShortcut).join("")}<div class="contact-section">我的企业及企业联系人</div>${contactShortcut(contactTools[6])}${list}</div><div class="letter-rail">${rail}</div>`+tabBar(s,"contacts");
 }
-function discover(){return directoryHeader("discover")+`<div class="scroll"><button class="contact-row" ${attr("feed")}>${glyph("discover")}<span>朋友圈</span></button></div>`+tabBar("discover")}
-function account(){return directoryHeader("account")+`<div class="scroll">${contactRow(scene.me)}</div>`+tabBar("account")}
+function discover(s){return directoryHeader(s,"discover")+`<div class="scroll"><button class="contact-row" ${attr("feed")}>${glyph("discover")}<span>朋友圈</span></button></div>`+tabBar(s,"discover")}
+function account(s){return directoryHeader(s,"account")+`<div class="scroll">${contactRow(scene.me)}</div>`+tabBar(s,"account")}
 function collection(s){
  const [key,title]=contactTools.find(([k])=>k===s.collection);
  let items="";
@@ -97,9 +96,9 @@ function directoryDialog(s,op){
 
 function archivedChat(s,t){
  const r=s.entry, v=typeView(s,t), pic=r.avatar?`<img class="archive-avatar" alt="" src="${assets[r.avatar]}">`:`<span class="archive-avatar">${esc(r.title[0])}</span>`;
- const latest=r.draft?"":`<div class="line">${pic}<div class="bubble">${esc(r.preview)}</div></div>`;
+ const latest=!r.historyPreview?"":`<div class="line">${pic}<div class="bubble">${esc(r.historyPreview)}</div></div>`;
  const sent=s.archives.get(r.id).map(m=>`<div class="line mine">${avatar(scene.me)}<div class="bubble">${esc(m.text)}</div></div>`).join("");
- return nav(r.title)+`<div class="log"><div class="date stamp">${esc(r.time)}</div>${latest}${sent}</div>`+composer(s,v);
+ return conversationBar(s,r.title,"",s.inbox.rows[r.id].muted,"back",false)+`<div class="log"><div class="date stamp">${esc(r.time)}</div>${latest}${sent}</div>`+composer(s,v);
 }
 
 function locateContact(letter){

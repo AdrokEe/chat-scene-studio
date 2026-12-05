@@ -713,6 +713,208 @@
               "op"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "setThreadState"
+              },
+              "thread": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              },
+              "patch": {
+                "type": "object",
+                "properties": {
+                  "unread": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 99999
+                  },
+                  "dot": {
+                    "type": "boolean"
+                  },
+                  "pinned": {
+                    "type": "boolean"
+                  },
+                  "muted": {
+                    "type": "boolean"
+                  },
+                  "preview": {
+                    "type": "string"
+                  },
+                  "draftText": {
+                    "type": "string"
+                  },
+                  "time": {
+                    "type": "string"
+                  },
+                  "badgeMode": {
+                    "enum": [
+                      "auto",
+                      "dot"
+                    ]
+                  },
+                  "previewCount": {
+                    "type": "boolean"
+                  }
+                },
+                "minProperties": 1,
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "thread",
+              "patch"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "readThread"
+              },
+              "thread": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "thread"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "setTabBadge"
+              },
+              "tab": {
+                "enum": [
+                  "contacts",
+                  "discover",
+                  "account"
+                ]
+              },
+              "value": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 99999
+                  },
+                  {
+                    "const": "dot"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "tab",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "setChatState"
+              },
+              "patch": {
+                "type": "object",
+                "properties": {
+                  "memberCount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99999
+                  },
+                  "newMessages": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 99999
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "patch"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "openThread"
+              },
+              "thread": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "thread"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "setOtherUnread"
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99999
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "value"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -824,6 +1026,23 @@
           "chapter": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+          },
+          "unread": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99999
+          },
+          "draftText": {
+            "type": "string"
+          },
+          "badgeMode": {
+            "enum": [
+              "auto",
+              "dot"
+            ]
+          },
+          "previewCount": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -900,6 +1119,53 @@
         "type": "string",
         "pattern": "^[a-z][a-z0-9_-]{0,39}$"
       }
+    },
+    "otherUnread": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999
+    },
+    "tabBadges": {
+      "type": "object",
+      "properties": {
+        "contacts": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99999
+            },
+            {
+              "const": "dot"
+            }
+          ]
+        },
+        "discover": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99999
+            },
+            {
+              "const": "dot"
+            }
+          ]
+        },
+        "account": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99999
+            },
+            {
+              "const": "dot"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [

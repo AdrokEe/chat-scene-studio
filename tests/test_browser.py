@@ -115,6 +115,42 @@ class OfflinePreview(unittest.TestCase):
             page.get_by_label("搜索会话与联系人").fill("Mia")
             self.assertTrue(page.locator(".results [data-op=profile]").is_visible())
 
+    def test_programmable_badges_and_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "state.html"
+            package(*load_scene(TEMPLATES / "unread-states/scene.json"), preview)
+            page = self.browser.new_page(viewport={"width": 390, "height": 844})
+            self.addCleanup(page.close)
+            page.goto(preview.as_uri() + "?capture")
+            read = lambda: page.evaluate("chatScene.getInboxState()")
+            page.evaluate("chatScene.seek(4)")
+            self.assertEqual(read()["total"], 2)
+            self.assertEqual(page.locator(".tabbar [data-op=inbox] b").inner_text(), "2")
+            self.assertIn("2", page.locator("[data-id=ferry] .row-count").inner_text())
+            page.evaluate("chatScene.seek(6.5)")
+            self.assertEqual(read()["total"], 0)
+            self.assertEqual(page.locator(".chat-head .unread").count(), 0)
+            page.evaluate("chatScene.seek(9)")
+            page.evaluate("chatScene.setThreadState('ferry',{unread:103,pinned:true})")
+            self.assertEqual(page.locator(".list-head strong").inner_text(),"巨信(103)")
+            self.assertEqual(page.locator("[data-id=ferry] .row-count").inner_text(),"99+")
+            page.evaluate("chatScene.setThreadState('ferry',{muted:true})")
+            self.assertEqual(read()["total"],0)
+            self.assertIn("[3条]",page.locator(".thread-row[data-id=photo]").inner_text())
+            self.assertEqual(page.locator("[data-id=ferry] .thread-picture b").inner_text(),"")
+            page.evaluate("chatScene.setTabBadge('discover','dot')")
+            self.assertEqual(page.locator("[data-op=discover] .tab-dot").count(),1)
+            page.locator(".tabbar [data-op=discover]").click()
+            self.assertEqual(read()["tabBadges"]["discover"],0)
+            page.evaluate("chatScene.seek(4)")
+            self.assertEqual(read()["total"],2)
+            self.assertFalse(read()["rows"]["ferry"]["muted"])
+            page.evaluate("chatScene.setChatState({memberCount:44,newMessages:27})")
+            page.locator(".thread-row[data-id=ferry]").click()
+            self.assertEqual(page.locator(".head-count").inner_text(),"(44)")
+            page.locator(".new-pill").click()
+            self.assertEqual(page.evaluate("chatScene.getChatState().newMessages"),0)
+
     def test_seven_interactions_in_manual_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
             preview = Path(tmp) / "demo.html"

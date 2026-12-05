@@ -6,6 +6,32 @@
 
 ![灯塔见的三个群聊画面，依次为收到消息、拼音输入和回复送达](docs/harbor-preview.webp)
 
+## 让 Agent 制作界面与视频
+
+安装下面「导出视频」一节的依赖后，在仓库里运行这条命令，即可用 [拍船集合配方](examples/lighthouse.json) 生成一套可编辑源文件、离线 HTML 和 MP4。
+
+```sh
+python -m chat_scene produce examples/lighthouse.json -o output
+```
+
+Agent 可以用 `catalog` 列出模板与动作，用 `catalog --template harbor` 获取可编辑的完整 JSON 和 ID，用 `catalog --schema` 查询参数。配方的 `set` 递归合并对象、整体替换数组，`edit` 再按已有 ID 修改消息、帖子、小程序和会话列表项。自定义图片放在配方旁，同名文件优先于模板图。完整场景也能直接传给 `produce`。
+
+```python
+from pathlib import Path
+from chat_scene.agent import produce
+
+job = produce({
+    "template": "unread-states",
+    "set": {"otherUnread": 2},
+    "edit": {"inboxRows": {"photo": {"muted": True, "unread": 6}}}
+}, "output", video=False)
+preview = Path(job["directory"]) / job["files"]["preview"]
+```
+
+每次成功调用都会生成独立目录。CLI 在 stdout 返回 JSON，`directory` 为绝对路径，`files` 中的路径相对于该目录。目录中的 `manifest.json` 可以随交付物搬移。内容校验失败返回非零退出码，stderr 的 `error` 描述出错位置。只做预览加 `--preview-only`，录制可选 `--fps` 与 `--scale`。
+
+Codex 用户可以把 `python -m chat_scene skill-path` 指向的整个目录复制到自己的 Codex skills 目录，然后在新对话中调用 `$chat-scene-studio`。[查看技能说明](chat_scene/skills/chat-scene-studio/SKILL.md)
+
 ## 三步出预览
 
 在仓库根目录使用 Python 3.10 或更高版本。

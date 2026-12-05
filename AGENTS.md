@@ -1,5 +1,7 @@
 # Agent authoring workflow
 
+For template-based requests, use the packaged [Agent skill](chat_scene/skills/chat-scene-studio/SKILL.md). Discover templates with `python -m chat_scene catalog`, then call `python -m chat_scene produce recipe.json -o output` for an editable source, HTML and MP4. The same command accepts existing full scene files.
+
 1. Copy a bundled scene with `python -m chat_scene init <directory> --template harbor` or `--template listening`; use `--template studio-door` for a two-person chat. Write new user content only in that scene directory.
 2. Read `chat_scene/schema.json`. Preserve stable IDs while editing people, messages, posts and programs. The three message body types are text, image and program. Use local jpg/jpeg/png/webp files next to scene.json.
 3. Choose the initial chat history and script the timeline. All times are seconds. For pinyin type events, each part has a pinyin string and a committed text segment including any punctuation. Ensure typing and swipeBack gestures complete before the next event. Give the audience time to see the result of both a short swipe cancellation and a committed return.

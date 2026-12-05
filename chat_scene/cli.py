@@ -28,6 +28,10 @@ def indexed(items, kind):
 def load_scene(source):
     source = Path(source)
     data = json.loads(source.read_text(encoding="utf-8-sig"))
+    return data, validate_scene(data, source.parent)
+
+
+def validate_scene(data, asset_dir, fallback=None):
     schema = json.loads((ROOT / "schema.json").read_text(encoding="utf8"))
     for error in Draft202012Validator(schema).iter_errors(data):
         location = ".".join(map(str, error.absolute_path)) or "scene"
@@ -153,13 +157,17 @@ def load_scene(source):
     for item in [*messages.values(), *posts.values(), *people.values(), *entries, {"previewImages": [*data.get("emojiImages", {}).values(), *data.get("directoryIcons", {}).values()]}]:
         media = [item[key] for key in ("image", "avatar", "cover") if key in item]
         for name in [*media, *item.get("previewImages", [])]:
-            path = (source.parent / name).resolve()
-            check(path.parent == source.parent.resolve() and path.is_file(), f"missing local asset: {name}")
+            if name in assets:
+                continue
+            root = asset_dir
+            if fallback is not None and not (root / name).exists():
+                root = fallback
+            path = (root / name).resolve()
+            check(path.parent == root.resolve() and path.is_file(), f"missing local asset: {name}")
             check(path.stat().st_size <= 12_000_000, f"image exceeds 12 MB: {name}")
-            if name not in assets:
-                encoded = base64.b64encode(path.read_bytes()).decode("ascii")
-                assets[name] = f"data:{mimetypes.guess_type(name)[0]};base64,{encoded}"
-    return data, assets
+            encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+            assets[name] = f"data:{mimetypes.guess_type(name)[0]};base64,{encoded}"
+    return assets
 
 
 def package(data, assets, output):
@@ -187,6 +195,17 @@ def main(argv=None):
     init = sub.add_parser("init", help="copy an editable example scene")
     init.add_argument("directory", type=Path)
     init.add_argument("--template", choices=sorted(p.parent.name for p in TEMPLATES.glob("*/scene.json")), default="harbor")
+    catalog = sub.add_parser("catalog", help="inspect templates or the full scene schema as JSON")
+    group = catalog.add_mutually_exclusive_group()
+    group.add_argument("--template", help="print one complete editable scene")
+    group.add_argument("--schema", action="store_true")
+    sub.add_parser("skill-path", help="print the bundled Agent skill directory")
+    produce = sub.add_parser("produce", help="generate a complete run from a scene or template recipe")
+    produce.add_argument("scene", type=Path)
+    produce.add_argument("-o", "--output", required=True, type=Path, help="parent directory for finished runs")
+    produce.add_argument("--preview-only", action="store_true")
+    produce.add_argument("--fps", type=int, choices=[24, 30], default=30)
+    produce.add_argument("--scale", type=int, choices=[1, 2, 3], default=2)
     for cmd in ("validate", "build", "render"):
         p = sub.add_parser(cmd)
         p.add_argument("scene", type=Path)
@@ -197,6 +216,24 @@ def main(argv=None):
             p.add_argument("--scale", type=int, choices=[1, 2, 3], default=2)
     args = parser.parse_args(argv)
     try:
+        if args.cmd == "skill-path":
+            print(ROOT / "skills" / "chat-scene-studio")
+            return 0
+        if args.cmd == "catalog":
+            from .agent import catalog, template
+            if args.schema:
+                result = json.loads((ROOT / "schema.json").read_text(encoding="utf8"))
+            elif args.template:
+                result = template(args.template)
+            else:
+                result = catalog()
+            print(json.dumps(result))
+            return 0
+        if args.cmd == "produce":
+            from .agent import produce
+            result = produce(args.scene, args.output, video=not args.preview_only, fps=args.fps, scale=args.scale)
+            print(json.dumps(result))
+            return 0
         if args.cmd == "init":
             shutil.copytree(TEMPLATES / args.template, args.directory)
             print(args.directory / "scene.json")
@@ -212,5 +249,5 @@ def main(argv=None):
         print("OK", args.scene if args.cmd == "validate" else args.output)
         return 0
     except (ValueError, OSError, ImportError, RuntimeError) as error:
-        print(str(error), file=sys.stderr)
+        print(json.dumps({"error": str(error)}) if args.cmd == "produce" else str(error), file=sys.stderr)
         return 1

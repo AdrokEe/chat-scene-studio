@@ -1,0 +1,35 @@
+{
+  "template": "harbor",
+  "set": {
+    "title": "拍船集合",
+    "group": "码头摄影组",
+    "memberCount": 8,
+    "people": {
+      "mia": {
+        "name": "小满",
+        "nickname": "小满同学"
+      }
+    }
+  },
+  "edit": {
+    "messages": {
+      "meet": {
+        "text": "Meet me by the red lighthouse. Bring the camera!",
+        "translation": "在红色灯塔旁见，记得带相机！"
+      },
+      "end": {
+        "text": "看到你们啦！就在红围巾这边。"
+      }
+    },
+    "posts": {
+      "dock": {
+        "text": "今天的光刚好落在红顶上。等大家到了，一起拍末班船。"
+      }
+    },
+    "programs": {
+      "ferry": {
+        "name": "青屿船讯"
+      }
+    }
+  }
+}

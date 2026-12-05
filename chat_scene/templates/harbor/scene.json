@@ -18,7 +18,14 @@
       "region": "福建 · 厦门",
       "bio": "喜欢坐船，也喜欢提前到。",
       "color": "ocean",
-      "avatar": "harbor.jpg"
+      "avatar": "harbor.jpg",
+      "nickname": "米娅",
+      "tags": [
+        "搭船小组",
+        "摄影"
+      ],
+      "cover": "harbor.jpg",
+      "visibility": "最近三天"
     },
     "lan": {
       "name": "阿岚",
@@ -30,9 +37,21 @@
   },
   "messages": [
     {
+      "id": "bags",
+      "from": "lin",
+      "text": "相机带好了。",
+      "timeLabel": "今天 16:35"
+    },
+    {
+      "id": "weather",
+      "from": "mia",
+      "text": "码头风有点大，带件外套。"
+    },
+    {
       "id": "hello",
       "from": "lan",
-      "text": "到码头了，你们走到哪儿了？"
+      "text": "到码头了，你们走到哪儿了？",
+      "timeLabel": "16:42"
     },
     {
       "id": "photo",
@@ -57,6 +76,8 @@
     }
   ],
   "initial": [
+    "bags",
+    "weather",
     "hello",
     "photo"
   ],
@@ -67,7 +88,14 @@
       "time": "4 分钟前",
       "text": "等船的时候拍到了这束光。\n找不到我的话，抬头看红顶灯塔。",
       "location": "东港码头",
-      "image": "harbor.jpg"
+      "image": "harbor.jpg",
+      "pinned": true,
+      "comments": [
+        {
+          "from": "lan",
+          "text": "这张把红顶拍得好清楚。"
+        }
+      ]
     }
   ],
   "programs": [
@@ -96,7 +124,7 @@
       "note": "16:55 提醒登船"
     }
   ],
-  "duration": 35.5,
+  "duration": 43.5,
   "timeline": [
     {
       "at": 1.1,
@@ -150,34 +178,58 @@
       "op": "moments"
     },
     {
-      "at": 20.25,
+      "at": 19.9,
+      "op": "postDetail",
+      "post": "dock"
+    },
+    {
+      "at": 22.3,
+      "op": "postMenu",
+      "post": "dock"
+    },
+    {
+      "at": 23.45,
       "op": "like",
       "post": "dock"
     },
     {
-      "at": 21.9,
+      "at": 25.1,
+      "op": "swipeBack",
+      "outcome": "cancel",
+      "duration": 1.05
+    },
+    {
+      "at": 27.1,
+      "op": "swipeBack",
+      "outcome": "return",
+      "duration": 0.94
+    },
+    {
+      "at": 29.9,
       "op": "notify",
       "message": "card"
     },
     {
-      "at": 24.1,
+      "at": 32.1,
       "op": "openNotice"
     },
     {
-      "at": 26.35,
+      "at": 34.35,
       "op": "mini",
       "program": "ferry"
     },
     {
-      "at": 29.9,
+      "at": 37.9,
       "op": "confirm"
     },
     {
-      "at": 32,
-      "op": "back"
+      "at": 40.0,
+      "op": "swipeBack",
+      "outcome": "return",
+      "duration": 0.88
     },
     {
-      "at": 33.3,
+      "at": 41.3,
       "op": "message",
       "message": "end"
     }

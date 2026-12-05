@@ -84,6 +84,32 @@
           "image": {
             "type": "string",
             "pattern": "^[^:/\\\\]+\\.(jpg|jpeg|png|webp)$"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "comments": {
+            "type": "array",
+            "maxItems": 60,
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": [
+                "from",
+                "text"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -496,11 +522,117 @@
               "op"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "postDetail"
+              },
+              "post": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "post"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "postMenu"
+              },
+              "post": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "post"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "comment"
+              },
+              "post": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "post",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "swipeBack"
+              },
+              "outcome": {
+                "enum": [
+                  "return",
+                  "cancel"
+                ]
+              },
+              "duration": {
+                "type": "number",
+                "minimum": 0.4,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "outcome",
+              "duration"
+            ],
+            "additionalProperties": false
           }
         ]
       },
       "minItems": 1,
       "maxItems": 500
+    },
+    "peer": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,39}$"
     }
   },
   "required": [
@@ -554,6 +686,29 @@
         "avatar": {
           "type": "string",
           "pattern": "^[^:/\\\\]+\\.(jpg|jpeg|png|webp)$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "maxItems": 8
+        },
+        "cover": {
+          "type": "string",
+          "pattern": "^[^:/\\\\]+\\.(jpg|jpeg|png|webp)$"
+        },
+        "visibility": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
         }
       },
       "required": [
@@ -593,6 +748,11 @@
         "program": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+        },
+        "timeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
         }
       },
       "required": [

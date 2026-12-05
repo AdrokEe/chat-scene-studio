@@ -30,12 +30,15 @@ python -m chat_scene render my-scene/scene.json -o build/demo.mp4
 
 默认逻辑画布 390 × 844，输出 780 × 1688、30 fps、H.264/AAC。可传 `--scale 3` 输出 1170 × 2532，或 `--fps 24`。渲染器也能使用已安装的 Chrome 或 Edge。中文渲染依赖系统字体，Linux 建议安装 Noto Sans CJK。录制仅包含手机画面。键音、提示音和按压位置跟随时间轴生成。
 
-## 两套可直接改的模板
+## 可直接改的模板
 
 | 模板 | 内容 |
 | --- | --- |
 | [harbor](chat_scene/templates/harbor/scene.json) | 群友在红灯塔碰面，翻译集合地点、发回复、看朋友圈，再从通知打开渡轮小程序，设置登船提醒。 |
 | [listening](chat_scene/templates/listening/scene.json) | 群友约在唱片店试听，切换为另一组人物、帖子和活动小程序，收藏试听场次。 |
+| [studio-door](chat_scene/templates/studio-door/scene.json) | 两人私聊，按段显示时间，译文在原消息下方单独展开。 |
+
+设置 `peer` 为对方成员 ID 可生成私聊。消息可用 `timeLabel` 插入时间分隔。人物的 `nickname`、`tags`、`cover`、`visibility` 分别控制昵称、标签、相册封面和可见范围说明。动态支持 `pinned` 和 `comments`，评论引用场景内人物。
 
 群聊支持自定义成员、图片、文字及小程序卡片。每个成员可以有独立资料和多条朋友圈。一份场景可以定义多个小程序卡片，各自配置标题、字段、按钮及完成反馈。小程序页面是模板化详情页。
 
@@ -50,6 +53,16 @@ python -m chat_scene render my-scene/scene.json -o build/demo.mp4
 | `compose` / `type` / `send` | `type` 使用 `duration` 和 `parts` | 展开输入区、逐键输入拼音并上屏、发送气泡。 |
 | `profile` / `moments` / `like` | `person` / 无 / `post` | 打开成员资料和该成员的朋友圈，切换某条动态的赞。 |
 | `openNotice` / `mini` / `confirm` / `back` | `mini` 使用 `program` | 从横幅回群、打开已分享的小程序、确认按钮或返回。 |
+
+个人相册里的 `postDetail` 打开动态，`postMenu` 展开操作菜单，`like` 切换赞。`comment` 在详情页添加自己的评论，参数为 `post` 和 `text`。
+
+**侧滑演示**　在自由操作中打开相册、动态详情或小程序，从手机画面左沿向右拖。短距离慢拖后松手会回弹，拖过约三分之一屏或快速划过则返回上一页。自动演示和 MP4 可以用同一种动作编排。下面两个事件依次演示取消和返回。
+```json
+[
+  {"at":25.1,"op":"swipeBack","duration":1.05,"outcome":"cancel"},
+  {"at":27.1,"op":"swipeBack","duration":0.94,"outcome":"return"}
+]
+```
 
 若只拍其中几项，删掉不需要的时间轴事件即可。较晚的操作需要其前置画面已打开。运行 `python -m chat_scene validate my-scene/scene.json` 可检查字段、成员和消息引用、资源路径与操作顺序。
 

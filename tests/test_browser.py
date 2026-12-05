@@ -47,10 +47,12 @@ class OfflinePreview(unittest.TestCase):
             page.locator('[data-op="compose"]').click()
             page.locator("#draft").fill("到啦，马上见！")
             page.locator('[data-op="send"]').click()
-            self.assertIn("到啦，马上见！", page.locator(".mine").inner_text())
+            self.assertIn("到啦，马上见！", page.locator(".mine").last.inner_text())
             page.locator('[data-op="profile"][data-id="mia"]').last.click()
             self.assertIn("mia.coast", page.locator(".idhead").inner_text())
             page.locator('[data-op="moments"]').click()
+            page.locator('[data-op="postDetail"]').click()
+            page.locator('[data-op="postMenu"]').click()
             page.locator('[data-op="like"]').click()
             self.assertIn("已赞", page.locator("article footer").inner_text())
             page.locator('[data-op="openNotice"]').click(timeout=5000)
@@ -60,6 +62,65 @@ class OfflinePreview(unittest.TestCase):
             page.locator('[data-op="back"]').click()
             self.assertTrue(page.locator(".log").is_visible())
             self.assertEqual(errors, [])
+
+    def test_swipe_cancel_commit_and_deterministic_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "demo.html"
+            package(*load_scene(TEMPLATES / "harbor/scene.json"), preview)
+            page = self.browser.new_page(viewport={"width":390,"height":844})
+            self.addCleanup(page.close)
+            page.goto(preview.as_uri() + "?capture")
+            page.evaluate("chatScene.seek(25.65)")
+            self.assertEqual(page.locator(".page").count(), 2)
+            self.assertGreater(page.locator(".page").last.bounding_box()["x"], 40)
+            page.evaluate("chatScene.seek(26.3)")
+            self.assertTrue(page.locator(".comment-form").is_visible())
+            page.evaluate("chatScene.seek(28.3)")
+            self.assertTrue(page.locator(".album-cover").is_visible())
+            page.evaluate("chatScene.seek(26.3)")
+            for end in (68, 200):
+                page.mouse.move(7, 690)
+                page.mouse.down()
+                page.mouse.move(end, 690, steps=6)
+                page.wait_for_timeout(120)
+                page.mouse.up()
+                page.wait_for_timeout(240)
+                self.assertEqual(page.locator(".page").count(), 1)
+                self.assertEqual(page.locator(".comment-form").is_visible(), end == 68)
+            self.assertTrue(page.locator(".album-cover").is_visible())
+
+    def test_direct_chat_and_comment_submission(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "private.html"
+            package(*load_scene(TEMPLATES / "studio-door/scene.json"), preview)
+            page = self.browser.new_page()
+            self.addCleanup(page.close)
+            page.goto(preview.as_uri())
+            page.evaluate("chatScene.seek(6.8)")
+            self.assertEqual(page.locator(".by").count(), 0)
+            self.assertEqual(page.locator(".bubble + .translation").count(), 1)
+            page.evaluate("chatScene.seek(18.4)")
+            page.locator('[data-op="postDetail"]').click()
+            page.get_by_role("textbox", name="评论").fill("二楼见")
+            page.locator(".comment-form button").click()
+            self.assertIn("二楼见", page.locator(".discussion").inner_text())
+
+    def test_touch_back_from_program(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "demo.html"
+            package(*load_scene(TEMPLATES / "harbor/scene.json"), preview)
+            page = self.browser.new_page(viewport={"width":390,"height":844}, has_touch=True, is_mobile=True)
+            self.addCleanup(page.close)
+            page.goto(preview.as_uri() + "?capture")
+            page.evaluate("chatScene.seek(38.5)")
+            cdp = page.context.new_cdp_session(page)
+            for kind, x in (("touchStart",8),("touchMove",42),("touchMove",100),("touchMove",205),("touchEnd",None)):
+                points = [] if x is None else [{"x":x, "y":515}]
+                cdp.send("Input.dispatchTouchEvent", {"type":kind,"touchPoints":points})
+            page.locator(".log").wait_for()
+            page.wait_for_timeout(240)
+            self.assertFalse(page.locator(".minihero").is_visible())
+            self.assertTrue(page.locator(".log").is_visible())
 
     def test_alternate_scene_seek_and_reset(self):
         with tempfile.TemporaryDirectory() as tmp:

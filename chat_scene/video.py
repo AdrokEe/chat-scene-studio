@@ -38,7 +38,7 @@ def write_sound(scene, path):
         elif op in ("send", "confirm"):
             chime(t, 590, .17, .23)
             chime(t + .06, 850, .25, .21)
-        else:
+        elif op != "swipeBack":
             chime(t, 480, .075, .14)
     pcm = array("h", (round(max(-1, min(1, s)) * 32767) for s in samples))
     if sys.byteorder != "little":

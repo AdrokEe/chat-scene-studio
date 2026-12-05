@@ -37,6 +37,12 @@ def load_scene(source):
     posts = indexed(data["posts"], "post")
     apps = indexed(data["programs"], "program")
     check(data["me"] in people, "unknown me")
+    peer = data.get("peer")
+    if peer is not None:
+        check(peer in people and peer != data["me"], "unknown or invalid direct chat peer")
+        check(all(m["from"] in (peer, data["me"]) for m in messages.values()), "direct chat has a third sender")
+    for post in posts.values():
+        check(all(c["from"] in people for c in post.get("comments", [])), "unknown comment author")
     for item in [*messages.values(), *posts.values()]:
         check(item["from"] in people, f"unknown author in {item['id']}")
         if "program" in item:
@@ -47,6 +53,7 @@ def load_scene(source):
     check(shown <= messages.keys() and len(shown) == len(data["initial"]), "invalid initial messages")
     stack, selected, person, notice, draft = ["chat"], None, None, None, False
     last = -1
+    detail = None
     for i, e in enumerate(data["timeline"]):
         t, op = e["at"], e["op"]
         pos = f"timeline[{i}] {op}"
@@ -85,9 +92,16 @@ def load_scene(source):
         elif op == "moments":
             check(screen == "profile", f"{pos}: open member profile first")
             stack.append("moments")
-        elif op == "like":
+        elif op in ("postDetail", "postMenu", "like", "comment"):
             post = posts.get(e["post"])
-            check(screen == "moments" and post and post["from"] == person, f"{pos}: post unavailable")
+            available = screen == "moments" or (screen == "detail" and detail == e["post"])
+            check(available and post and post["from"] == person, f"{pos}: post unavailable")
+            if op == "postDetail":
+                check(screen == "moments", f"{pos}: open the album first")
+                detail = e["post"]
+                stack.append("detail")
+            if op == "comment":
+                check(screen == "detail", f"{pos}: open the post first")
         elif op == "openNotice":
             check(notice, f"{pos}: show a notification first")
             notice, stack = None, ["chat"]
@@ -97,12 +111,16 @@ def load_scene(source):
             stack.append("mini")
         elif op == "confirm":
             check(screen == "mini", f"{pos}: open a program first")
-        elif op == "back":
+        elif op in ("back", "swipeBack"):
             check(len(stack) > 1, f"{pos}: already at root")
-            stack.pop()
+            if op == "swipeBack":
+                until = data["timeline"][i + 1]["at"] if i + 1 < len(data["timeline"]) else data["duration"]
+                check(t + e["duration"] <= until, f"{pos}: gesture overlaps next event")
+            if e.get("outcome") != "cancel":
+                stack.pop()
     assets = {}
     for item in [*messages.values(), *posts.values(), *people.values()]:
-        for key in ("image", "avatar"):
+        for key in ("image", "avatar", "cover"):
             if key not in item:
                 continue
             name = item[key]
@@ -137,7 +155,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="cmd", required=True)
     init = sub.add_parser("init", help="copy an editable example scene")
     init.add_argument("directory", type=Path)
-    init.add_argument("--template", choices=["harbor", "listening"], default="harbor")
+    init.add_argument("--template", choices=sorted(p.parent.name for p in TEMPLATES.glob("*/scene.json")), default="harbor")
     for cmd in ("validate", "build", "render"):
         p = sub.add_parser(cmd)
         p.add_argument("scene", type=Path)

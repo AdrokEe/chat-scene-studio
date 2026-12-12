@@ -39,7 +39,7 @@ python -m chat_scene render "<run>/source/scene.json" -o overlay.mov
 
 每条对话可用 `questionImage` 指定随问题显示的本地 JPG、JPEG、PNG 或 WebP。图片与场景 JSON 放在同一目录，生成的 HTML 会嵌入图片。
 
-手机初始网络由 `network` 指定，默认是 `5G`，也可选 `LTE`、`wifi` 或 `none`。`wifiSsid` 指定 Wi-Fi 名称。离线时，Gemini 首页和回答页会显示 `offlineText`。在 `screen` 动作中设置 `offline: true` 可单独模拟 Gemini 离线；恢复网络后提示会消失。下面的时间轴片段演示连接网络和接收通知。
+手机初始网络由 `network` 指定，默认是 `5G`，也可选 `LTE`、`wifi` 或 `none`。`signalBars` 指定 LTE 或 5G 的信号格数（1 到 4，默认 4）。时间轴上的 `setNetwork` 可以更新格数，省略时沿用上次的值。`wifiSsid` 指定 Wi-Fi 名称。离线时，Gemini 首页和回答页会显示 `offlineText`。在 `screen` 动作中设置 `offline: true` 可单独模拟 Gemini 离线；恢复网络后提示会消失。下面的时间轴片段演示连接网络和接收通知。
 
 ```json
 [
@@ -104,7 +104,7 @@ python -m playwright install chromium
 python -m chat_scene render my-scene/scene.json -o build/demo.mp4
 ```
 
-默认逻辑画布 390 × 844，输出 780 × 1688、30 fps、H.264/AAC。可传 `--scale 3` 输出 1170 × 2532，或 `--fps 24`。渲染器也能使用已安装的 Chrome 或 Edge。中文渲染依赖系统字体，Linux 建议安装 Noto Sans CJK。录制仅包含手机画面。收消息时短振两下，发送时单振，键入时使用较轻的短触音。HTML 播放和 MP4 共用同一组采样与时间轴。音源取自手持 iPhone 6 的马达实录。[音源与许可](chat_scene/audio/SOURCE.md)
+默认逻辑画布 390 × 844，输出 780 × 1688、30 fps、H.264/AAC。可传 `--scale 3` 输出 1170 × 2532，或 `--fps 24`。渲染器也能使用已安装的 Chrome 或 Edge。中文渲染依赖系统字体，Linux 建议安装 Noto Sans CJK。录制仅包含手机画面。收消息时短振两下，发送时单振，键入时使用较轻的短触音。HTML 播放和 MP4 共用同一组采样与时间轴。振动音取自手持 iPhone 6 的马达实录，键入音取自轻点 iPhone 屏幕的录音。[音源与许可](chat_scene/audio/SOURCE.md)
 
 ## 可直接改的模板
 

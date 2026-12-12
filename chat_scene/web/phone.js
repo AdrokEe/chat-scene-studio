@@ -42,7 +42,7 @@ function rich(text) {
 }
 const conversation = () => ({view:scene.startScreen, thread:0, draft:"", latest:"", scroll:0, muted:false, front:false,
  cameraSince:scene.startScreen==="camera"?0:null, turn:null, captions:scene.startScreen==="camera" && !!scene.callTurns?.length, share:false, pop:"", vote:"", search:false, query:"", shift:false, numbers:false, blank:false});
-const initial = () => ({...conversation(),network:scene.network??"5G",ssid:scene.wifiSsid??"",offline:false,
+const initial = () => ({...conversation(),network:scene.network??"5G",signalBars:scene.signalBars??4,ssid:scene.wifiSsid??"",offline:false,
  glitch:false,panel:false,networks:null,notice:null});
 let state=initial(), time=0, playing=false, manual=false, started=0;
 const views={desktop:"手机桌面",juxin:"巨信",welcome:"Gemini 首页",menu:"对话菜单",answer:"阅读回答",keyboard:"输入问题",live:"Live 对话",camera:"视频通话"};
@@ -94,6 +94,7 @@ function atTime(t){
    case "setNetwork": {
     const age=t-e.at;
     s.network=e.network;s.offline=false;
+    if(e.signalBars!==undefined)s.signalBars=e.signalBars;
     if(e.ssid!==undefined)s.ssid=e.ssid;
     s.glitch=!!e.glitch && (age<.10 || (age>=.16 && age<.32));
     break;
@@ -187,13 +188,18 @@ function app(s){
  (live?tools(s):compose(s)+(edit?keyboard(s):""))+
  callCaption(s)+'</div>';
 }
+function cellularBars(count){
+ const bars=[3,6,9,12].map((height,i)=>
+  `<rect x="${i*5}" y="${12-height}" width="3.5" height="${height}" rx=".8"${i<count?'':' class="dim"'}/>`);
+ return '<svg class="p-cellular" aria-hidden="true" viewBox="0 0 19 12">'+bars.join("")+'</svg>';
+}
 function paintNetwork(doc,s){
  const signals=doc?.querySelector(".signals");
  if(!signals)return;
  const wifi=s.network==="wifi",cellular=s.network==="5G"||s.network==="LTE";
  const label=wifi?("Wi-Fi"+(s.ssid?" · "+s.ssid:"")):cellular?s.network:"无服务";
  signals.innerHTML='<span class="p-network'+(s.glitch?' glitch':'')+'" aria-label="'+esc(label)+'">'+
-  (wifi?icon("wifi"):(cellular?'<i></i>':'')+esc(label))+'</span><em></em>';
+  (wifi?icon("wifi"):(cellular?cellularBars(s.signalBars):'')+esc(label))+'</span><em></em>';
 }
 function wifiPanel(s){
  const networks=s.networks??(s.ssid?[{ssid:s.ssid,connected:s.network==="wifi"}]:[]);

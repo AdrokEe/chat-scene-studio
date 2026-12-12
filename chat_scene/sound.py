@@ -27,7 +27,7 @@ def cues(scene):
             units = len(event["text"]) if op == "draft" else sum(len(p["pinyin"]) + 2 for p in event["parts"])
             count = min(units, max(1, int(event["duration"] / .045)))
             for i in range(count):
-                yield at + event["duration"] * i / count, "key", (.83, 1, .88)[i % 3]
+                yield at + event["duration"] * i / count, "key", (.45, .55, .49)[i % 3]
         elif op not in ("swipeBack", "setNetwork", "dismissNotify"):
             yield at, "press", .35
 

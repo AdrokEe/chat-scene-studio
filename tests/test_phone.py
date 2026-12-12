@@ -63,6 +63,18 @@ class PhoneScene(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "overlapping"):
             validate_scene(scene, TEMPLATES / "gemini-phone")
 
+    def test_signal_bars_schema(self):
+        scene = template("gemini-phone")
+        for bars in (1, 2, 3, 4, 0, 5, 1.5, "2", True):
+            event = {"at": 1, "op": "setNetwork", "network": "LTE", "signalBars": bars}
+            for patch in ({"signalBars": bars}, {"timeline": [event]}):
+                with self.subTest(patch=patch):
+                    if type(bars) is int and 1 <= bars <= 4:
+                        validate_scene({**scene, **patch}, TEMPLATES / "gemini-phone")
+                    else:
+                        with self.assertRaises(ValueError):
+                            validate_scene({**scene, **patch}, TEMPLATES / "gemini-phone")
+
     def test_phone_notification_chime_in_preview_and_pcm(self):
         scene = {"app": "phone", "duration": 2, "timeline": [
             {"at": .5, "op": "notify", "title": "Hi", "body": "Hello"},
@@ -115,7 +127,10 @@ class PhoneScene(unittest.TestCase):
                 offline = page.locator(".p-offline")
                 panel = page.get_by_role("dialog", name="Wi-Fi")
                 self.assertEqual(status.inner_text(), "5G")
+                self.assertEqual(status.locator(".p-cellular rect").evaluate_all(
+                    "bars => bars.map(b => getComputedStyle(b).opacity)"), ["1"] * 4)
                 seek(.5)
+                self.assertEqual(status.locator(".p-cellular").count(), 0)
                 self.assertTrue(panel.get_by_text("Campus").is_visible())
                 self.assertTrue(panel.get_by_label("已连接").is_visible())
                 seek(1)
@@ -125,6 +140,7 @@ class PhoneScene(unittest.TestCase):
                 self.assertTrue(offline.is_hidden())
                 seek(3)
                 self.assertEqual(status.inner_text(), "无服务")
+                self.assertEqual(status.locator(".p-cellular").count(), 0)
                 self.assertTrue(offline.is_visible())
                 seek(5)
                 self.assertTrue(offline.is_visible())
@@ -151,6 +167,40 @@ class PhoneScene(unittest.TestCase):
                 self.assertTrue(panel.is_visible())
                 self.assertTrue(notice.is_hidden())
                 self.assertTrue(offline.is_visible())
+            finally:
+                browser.close()
+
+    @unittest.skipUnless(sync_playwright, "install the video extra for browser tests")
+    def test_cellular_signal_strength_in_phone_and_embedded_chat(self):
+        scene = {**template("gemini-phone"), "startScreen": "welcome", "network": "LTE", "signalBars": 1,
+                 "timeline": [{"at": 1, "op": "setNetwork", "network": "5G", "signalBars": 3},
+                              {"at": 2, "op": "screen", "view": "juxin"},
+                              {"at": 3, "op": "setNetwork", "network": "LTE"}]}
+        with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+            job = produce(scene, tmp, video=False)
+            browser = launch(pw)
+            try:
+                page = browser.new_page()
+                page.goto((Path(job["directory"]) / job["files"]["preview"]).as_uri() + "?capture")
+                page.evaluate("chatScene.ready")
+                for t, network, active in ((0, "LTE", 1), (1, "5G", 3), (3, "LTE", 3), (0, "LTE", 1)):
+                    with self.subTest(t=t):
+                        page.evaluate("t => chatScene.seek(t)", t)
+                        view = page.frame_locator("iframe") if t >= 2 else page
+                        status = view.locator("#status .p-network")
+                        self.assertTrue(status.is_visible())
+                        self.assertEqual(status.inner_text(), network)
+                        bars = status.locator(".p-cellular rect").evaluate_all("""bars => bars.map(bar => {
+                            const style = getComputedStyle(bar), bounds = bar.getBoundingClientRect();
+                            return [style.opacity, style.fill, bounds.left, bounds.right, bounds.height];
+                        })""")
+                        self.assertEqual([bar[0] for bar in bars], ["1"] * active + ["0.25"] * (4 - active))
+                        ink = status.evaluate("el => getComputedStyle(el).color")
+                        self.assertTrue(all(fill == ink and left < right and height > 0
+                                            for _, fill, left, right, height in bars))
+                        for left, right in zip(bars, bars[1:]):
+                            self.assertLess(left[3], right[2])
+                            self.assertLess(left[4], right[4])
             finally:
                 browser.close()
 

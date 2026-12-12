@@ -8,6 +8,8 @@
 
 ## 手机桌面与 Gemini
 
+每次创建手机模板都会抽取虚构的昵称、账户、笔记本和话题。配方加上 `"seed": "take-01"` 或在 init 后加 `--seed take-01` 可复现同一组内容。完整 scene.json 会保留已经选好的内容。
+
 新建场景默认使用 `gemini-phone`。可以在同一台模拟 iPhone 上打开巨信和 Gemini。点击底部的系统横条返回桌面。在 Gemini 中打开侧栏、选择历史对话、输入多行问题或进入 Live。Live 支持摄像头预览、镜头切换、字幕和静音状态。设备画面、回答与字幕来自本地剧本。
 
 ```sh
@@ -15,7 +17,14 @@ python -m chat_scene init my-phone --template gemini-phone
 python -m chat_scene produce my-phone/scene.json -o output
 ```
 
-`app: "phone"` 选择手机模拟器，`chatTemplate` 选择桌面上的巨信场景。修改 `threads` 中的 `question`、`answer`、`reply` 来编排问答。把本地相机图片放在 JSON 旁，通过 `cameraImage`、`frontImage` 指定两个镜头。只提供一张时，翻转按钮用镜像演示切换。时间轴用 `screen` 指定画面，用 `draft` 指定输入文字与时长，`send`、`mute`、`flip`、`captions` 可独立定时。全部参数可用 `python -m chat_scene catalog --schema --app phone` 查询。
+要制作可直接叠加在任意素材上的透明通话控件，先用示例生成场景，再渲染成 ProRes 4444 MOV。将 `<run>` 换成第一条命令返回的目录。可在场景中修改时长或添加静音、字幕等定时动作。
+
+```sh
+python -m chat_scene produce examples/camera-overlay.json -o output --preview-only
+python -m chat_scene render "<run>/source/scene.json" -o overlay.mov
+```
+
+`app: "phone"` 选择手机模拟器，`chatTemplate` 选择桌面上的巨信场景。修改 `threads` 中的 `question`、`answer`、`reply` 来编排问答。视频通话默认透明。交互编辑器用棋盘格标出透明区域。需要相机画面时，把本地相机图片放在 JSON 旁，通过 `cameraImage`、`frontImage` 指定两个镜头。只提供一张时，翻转按钮用镜像演示切换。时间轴用 `screen` 指定画面，用 `draft` 指定输入文字与时长，`send`、`mute`、`flip`、`captions` 可独立定时。全部参数可用 `python -m chat_scene catalog --schema --app phone` 查询。
 
 ## 让 Agent 制作界面与视频
 

@@ -1,0 +1,10 @@
+{
+  "template": "gemini-phone",
+  "seed": "overlay",
+  "set": {
+    "title": "Gemini · 视频通话控件",
+    "startScreen": "camera",
+    "duration": 10,
+    "timeline": []
+  }
+}

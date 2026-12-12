@@ -1,34 +1,40 @@
 {
   "app": "phone",
   "version": 1,
-  "title": "Gemini · 名字的英文表达",
+  "title": "Gemini · 周末手作",
   "time": "12:37",
   "duration": 28,
   "startScreen": "desktop",
   "chatTemplate": "harbor",
   "model": "Gemini Hydrogen",
-  "displayName": "小林",
+  "displayName": "栗栗",
   "greeting": "今天有什么安排？",
-  "account": "Lin",
+  "account": "纸鸢拾光",
   "plan": "ULTRA",
   "notebooks": [
-    "旅行手记",
-    "英语表达"
+    "周末手作",
+    "材料小记"
   ],
   "threads": [
     {
-      "title": "拼音发音表达优化",
-      "question": "介绍中文名字时，given name 和 family name 怎么用？",
-      "answer": "**Given name** 指名字，**family name** 指姓。介绍中文姓名时，这两个词能把姓名的两部分说清楚。\n\n- **Given name** 指家人给你的名字。比如王超的名字是「超」，可以说 *My given name is Chao.*\n- **Common** 表示「常见的」。你可以补一句 *Chao is a common given name in Chinese.*\n\n**几个相关的英文表达**\n\n- **Family name / Surname / Last name**：姓氏（如「王」）\n- **Given name / First name**：名字（如「超」）\n- **Full name**：全名（如「王超」）",
-      "reply": "可以这样介绍自己：\n\n**My name is Chao Wang. My family name is Wang, and my given name is Chao.**\n\n说到名字时稍微放慢一点，对方会更容易听清。"
+      "title": "折一册口袋小书",
+      "question": "一张方纸怎么折成可以翻页的小书？",
+      "answer": "先用一张长方形的练习纸试折，更容易看清折线。\n\n- 对折三次，展开后能看到 **八个小格**。\n- 沿短边对折，从折起的一侧剪开中间一段。\n- 展开再沿长边对折，把两端推向中间，收拢成册。\n\n最后给封面留一格，写上这本小书的名字。",
+      "reply": "把材料放在手边就行。\n\n- 一张薄纸，用来试折\n- 一把剪刀，用来开中缝\n- 一支铅笔，用来标记封面"
     },
     {
-      "title": "第一次见面怎么介绍自己",
-      "question": "第一次见面可以怎样介绍自己？",
-      "answer": "可以从一句自然的问候开始。\n\n**Hi, I’m Lin. It’s nice to meet you.**\n\n如果对方问起名字的发音，慢慢读一遍就好。"
+      "title": "给窗台做张植物名牌",
+      "question": "想给薄荷做个小名牌，怎样写才清楚？",
+      "answer": "把 **植物名** 写在最上面，下一行留给栽种日期。\n\n- 剪一块圆角硬纸。\n- 用铅笔先定位，再用深色笔描字。\n- 把纸片固定在木签上，插在靠盆边的位置。",
+      "reply": "桌上准备好三样就可以开始。\n\n- 一小张硬纸\n- 深色笔和木签\n- 一段固定纸片的胶带"
+    },
+    {
+      "title": "做一张双色拓印卡",
+      "question": "叶子拓印怎么做出两种颜色？",
+      "answer": "选两片纹理清楚的落叶，先在废纸上试色。\n\n- 用海绵给第一片叶背薄薄上色。\n- 将叶片压在卡纸上，轻轻揭起。\n- 等第一层干了，再用另一种颜色叠印小叶片。",
+      "reply": "可以按这个顺序摆好材料。\n\n- 两片干燥的叶子\n- 一张卡纸和一块海绵\n- 两种颜色的水性颜料"
     }
   ],
-  "cameraImage": "pier.jpg",
   "timeline": [
     {
       "at": 1,
@@ -65,7 +71,7 @@
     {
       "at": 12.2,
       "op": "draft",
-      "text": "能给我一个介绍中文名字的例句吗？\n我想练习一下自然的英文表达。",
+      "text": "我想周末试一下。\n能把需要准备的材料单独列出来吗？",
       "duration": 3.6
     },
     {

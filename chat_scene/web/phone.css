@@ -62,10 +62,15 @@ body.phone-studio {background:#edf0f5}
 .p-tools button {background:#fff;border-radius:30px;width:47px;height:47px;box-shadow:0 2px 12px #11111109}
 .p-tools .on {background:#a8d6ff}
 .p-tools .orb {width:auto;flex:1;height:61px;background:radial-gradient(ellipse at 65% 124%,#63c6fa,transparent 52%),linear-gradient(180deg,white 18%,#e3eafe 57%,#518ae2)}
-.p-practice {position:absolute;bottom:114px;left:0;right:0;padding:18px 26px 9px;background:#fbfbfc;font-size:15px}
-.p-practice button {float:right}.p-practice p {color:#747579;margin:5px 0 12px 30px;line-height:1.45}
 .p-camera {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.p-camera.flip {transform:scaleX(-1)}
 .p-pop {position:absolute;top:101px;right:16px;background:white;box-shadow:0 4px 28px #0002;border-radius:18px;z-index:5;padding:14px;max-width:85%;font-size:15px}
 .p-pop button {padding:8px}
 .p-chat-frame {position:absolute;inset:0;width:100%;height:100%;border:none}
 .p-screen .selected {color:#277bd4}
+
+.clear-camera .p-screen,.phone-studio.clear-camera #phone,.clear-camera .shell {background:transparent}
+body.capture.clear-camera {background:transparent}
+.capture.clear-camera .shell {outline:none}
+.clear-camera:not(.capture) .shell {
+ background:repeating-conic-gradient(#d8dbe0 0 25%,#f7f8f9 0 50%) 0 0 / 20px 20px;
+}

@@ -25,11 +25,12 @@ def render(scene, assets, output, fps, scale):
     if not shutil.which("ffmpeg"):
         raise RuntimeError("Install ffmpeg and add it to PATH")
     output = output.resolve()
+    alpha = output.suffix.lower() == ".mov"
     output.parent.mkdir(parents=True, exist_ok=True)
     intervals = [(e["at"] - .53, e["at"] + (e.get("duration", 0) + .38)) for e in scene["timeline"]]
     with TemporaryDirectory(dir=output.parent) as tmp:
         tmp = Path(tmp)
-        html, wav, result = tmp / "scene.html", tmp / "audio.wav", tmp / "scene.mp4"
+        html, wav, result = tmp / "scene.html", tmp / "audio.wav", tmp / ("scene.mov" if alpha else "scene.mp4")
         package(scene, assets, html)
         write_sound(scene, wav)
         with sync_playwright() as pw:
@@ -38,12 +39,17 @@ def render(scene, assets, output, fps, scale):
             page.goto(html.as_uri() + "?capture")
             page.evaluate("window.chatScene.ready")
             page.evaluate("document.fonts.ready")
-            cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", str(fps),
-                   "-vcodec", "mjpeg", "-i", "pipe:0", "-i", str(wav), "-c:v", "libx264",
+            if alpha:
+                encoder = ["-c:v", "prores_ks", "-profile:v", "4", "-pix_fmt", "yuva444p10le",
+                           "-alpha_bits", "16", "-c:a", "pcm_s16le"]
+            else:
+                encoder = ["-c:v", "libx264",
                    "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p",
                    "-vf", "scale=out_color_matrix=bt709:out_range=limited", "-colorspace", "bt709",
                    "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a",
-                   "128k", "-movflags", "+faststart", str(result)]
+                   "128k", "-movflags", "+faststart"]
+            cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", str(fps),
+                   "-vcodec", "png" if alpha else "mjpeg", "-i", "pipe:0", "-i", str(wav), *encoder, str(result)]
             proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
             try:
                 previous, was_changing = None, False
@@ -52,7 +58,8 @@ def render(scene, assets, output, fps, scale):
                     changing = any(start <= t <= end for start, end in intervals)
                     if changing or was_changing or previous is None:
                         page.evaluate("t => window.chatScene.seek(t)", t)
-                        previous = page.screenshot(type="jpeg", quality=96)
+                        previous = (page.screenshot(type="png", omit_background=True) if alpha
+                                    else page.screenshot(type="jpeg", quality=96))
                     proc.stdin.write(previous)
                     was_changing = changing
                 proc.stdin.close()

@@ -2,6 +2,7 @@
 import base64
 from copy import deepcopy
 import json
+import random
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -30,9 +31,19 @@ def _template_path(name):
     return TEMPLATES / name / "scene.json"
 
 
-def template(name):
+def template(name, *, seed=None):
     """Return a fresh, fully editable scene dictionary."""
-    return _read(_template_path(name))
+    scene = _read(_template_path(name))
+    if name == "gemini-phone":
+        rng = random.Random(seed)
+        scene["displayName"] = rng.choice(["栗栗", "舟舟", "小苔", "松果", "米粒", "羽柚"])
+        scene["account"] = rng.choice(["纸鸢", "野莓", "鹅卵石", "木棉"]) + rng.choice(["信箱", "小院", "手记", "工房"])
+        rng.shuffle(scene["threads"])
+        scene["notebooks"] = rng.sample(["纸上实验", "窗台拾记", "彩色手帐", "周末作坊", "小小收藏"], 2)
+        scene["title"] = "Gemini · " + scene["threads"][0]["title"]
+    elif seed is not None:
+        raise ValueError("seed is supported for gemini-phone")
+    return scene
 
 
 def _merge(target, patch):
@@ -49,16 +60,22 @@ def _expand(spec, asset_dir):
         raise ValueError("Expected a JSON object")
     if not {"template", "baseScene"}.intersection(spec):
         return spec, None
-    extra = spec.keys() - {"template", "baseScene", "set", "edit"}
+    extra = spec.keys() - {"template", "baseScene", "set", "edit", "seed"}
     if extra:
         raise ValueError(f"Unknown recipe fields: {sorted(extra)}")
     if "baseScene" in spec:
         if "template" in spec or not isinstance(spec["baseScene"], str):
             raise ValueError("Choose one template or one baseScene file path")
+        if "seed" in spec:
+            raise ValueError("seed requires a template")
         path = asset_dir / spec["baseScene"]
+        scene = _read(path)
     else:
         path = _template_path(spec["template"])
-    scene = _read(path)
+        seed = spec.get("seed")
+        if seed is not None and not isinstance(seed, (int, str)):
+            raise ValueError("seed must be a string or integer")
+        scene = template(spec["template"], seed=seed)
     overrides, edits = spec.get("set", {}), spec.get("edit", {})
     if not isinstance(overrides, dict) or not isinstance(edits, dict):
         raise ValueError("set and edit must be objects")

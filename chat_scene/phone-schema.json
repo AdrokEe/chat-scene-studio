@@ -229,8 +229,12 @@
     "plan",
     "notebooks",
     "threads",
-    "timeline",
-    "cameraImage"
+    "timeline"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "dependentRequired": {
+    "frontImage": [
+      "cameraImage"
+    ]
+  }
 }

@@ -238,6 +238,7 @@ def main(argv=None):
     init = sub.add_parser("init", help="copy an editable example scene")
     init.add_argument("directory", type=Path)
     init.add_argument("--template", choices=sorted(p.parent.name for p in TEMPLATES.glob("*/scene.json")), default="gemini-phone")
+    init.add_argument("--seed", help="repeat fictional phone content")
     catalog = sub.add_parser("catalog", help="inspect templates or the full scene schema as JSON")
     group = catalog.add_mutually_exclusive_group()
     group.add_argument("--template", help="print one complete editable scene")
@@ -279,7 +280,10 @@ def main(argv=None):
             print(json.dumps(result))
             return 0
         if args.cmd == "init":
+            from .agent import template
+            scene = template(args.template, seed=args.seed)
             shutil.copytree(TEMPLATES / args.template, args.directory)
+            (args.directory / "scene.json").write_text(json.dumps(scene, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
             print(args.directory / "scene.json")
             return 0
         scene, assets = load_scene(args.scene)

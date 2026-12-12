@@ -39,7 +39,7 @@ function rich(text) {
   "<p>"+inline(block).replaceAll("\n","<br>")+"</p>").join("");
 }
 const initial = () => ({view:scene.startScreen, thread:0, draft:"", latest:"", scroll:0, muted:false, front:false,
- captions:false, share:false, practice:true, pop:"", vote:"", search:false, query:"", shift:false, numbers:false, blank:false});
+ captions:false, share:false, pop:"", vote:"", search:false, query:"", shift:false, numbers:false, blank:false});
 let state=initial(), time=0, playing=false, manual=false, started=0;
 const views={desktop:"手机桌面",juxin:"巨信",welcome:"Gemini 首页",menu:"对话菜单",answer:"阅读回答",keyboard:"输入问题",live:"Live 对话",camera:"视频通话"};
 function navigate(s,view){
@@ -120,11 +120,11 @@ function app(s){
  const edit=s.view==="keyboard",welcome=s.view==="welcome",camera=s.view==="camera",live=camera||s.view==="live";
  let content;
  if(welcome)content='<div class="p-hello">'+star+'<p>'+esc(scene.displayName)+'，'+esc(scene.greeting)+'</p></div>';
+ else if(camera && !scene.cameraImage)content="";
  else if(camera)content='<img class="p-camera '+(s.front&&!scene.frontImage?"flip":"")+'" alt="本地摄像头示例" src="'+assets[s.front&&scene.frontImage?scene.frontImage:scene.cameraImage]+'">';
  else content=edit&&s.blank&&!s.latest?"":article(s);
- const practice=s.view==="live"&&s.practice?'<div class="p-practice">'+button("dismiss","关闭英语练习提示","close")+'文ᴬ　Try learning English<p>Just say "I want to practice English speaking" or tap here to start practicing English with Gemini →</p><div class="p-note">Gemini 是一款 AI 工具，其回答未必正确无误。</div></div>':'';
  return '<div class="p-screen '+(welcome?'p-welcome':camera?'':'p-read')+(edit?' p-edit':'')+'">'+content+header(s)+
- (live?practice+tools(s):compose(s)+(edit?keyboard(s):""))+
+ (live?tools(s):compose(s)+(edit?keyboard(s):""))+
  (live&&s.captions?'<div class="p-pop">对话字幕 · '+esc(scene.threads[s.thread].question)+'</div>':'')+'</div>';
 }
 const frame=document.createElement("iframe");
@@ -149,6 +149,7 @@ function paint(s,force=false){
  const key=JSON.stringify(s);
  if(!force&&signature===key)return;
  signature=key;phone.dataset.screen=s.view;phone.dataset.live=["live","camera"].includes(s.view);
+ document.body.classList.toggle("clear-camera",s.view==="camera" && !scene.cameraImage);
  frame.hidden=s.view!=="juxin";surface.hidden=!frame.hidden;
  if(!frame.hidden){if(!manual)frame.contentWindow.chatScene?.seek(0);return;}
  surface.innerHTML=app(s);
@@ -192,7 +193,6 @@ function act(a){
  else if(a==="flip")s.front=!s.front;
  else if(a==="captions")s.captions=!s.captions;
  else if(a==="share"){s.share=!s.share;s.pop=s.share?"正在模拟屏幕共享":"";}
- else if(a==="dismiss")s.practice=false;
  else if(a==="dismissPop")s.pop="";
  else if(a==="search")s.search=!s.search;
  else if(a==="like"||a==="dislike")s.vote=s.vote===a?"":a;

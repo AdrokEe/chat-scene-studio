@@ -129,7 +129,7 @@ function line(s,m,i,t,peer=scene.peer){
  if(m.image)body=`<img class="chat-photo ${m.sticker?"sticker":""}" alt="群聊图片" src="${assets[m.image]}">`;
  else if(m.program)body=card(m);
  else {
-  const tr=s.translated.has(m.id)?`<div class="translation" style="opacity:${s.lastTranslation===m.id?ease((t-s.translationAt)/.22):1}"><span>${esc(m.translation)}</span><small>${icon("check",true)} 由巨信提供翻译支持</small></div>`:"";
+  const tr=s.translated.has(m.id)?`<div class="translation"${s.anchorTranslation===m.id?" data-anchor":""} style="opacity:${s.lastTranslation===m.id?ease((t-s.translationAt)/.22):1}"><span>${esc(m.translation)}</span><small>${icon("check",true)} 由巨信提供翻译支持</small></div>`:"";
   body=m.translation?`<button class="bubble ${s.held===m.id?"focus":""}" ${attr("hold",m.id)}>${messageText(m.text)}</button>${tr}`:`<div class="bubble">${messageText(m.text)}</div>`;
  }
  const k=i===s.rows.length-1?ease((t-s.insertAt)/.23):1;
@@ -179,7 +179,7 @@ function chat(s,t,peer=scene.peer){
  const fraction=mode==="manual"?Number(s.editing):s.editing?opening:closing;
  const keyboard=fraction>0&&!s.emojiOpen&&(mode!=="manual"||!matchMedia("(pointer:coarse)").matches);
  const keyboardBlock=keyboard?'<div style="height:'+Math.round(291*fraction)+'px;flex:none;overflow:hidden">'+keys(v)+'</div>':"";
- return `${chatHeader(s,members,peer)}<div class="log" data-anchor="${esc(s.anchorTranslation||'')}">${scene.showOpeningTime!==false&&s.rows.length&&!s.rows[0].timeLabel?`<div class="date stamp">今天 ${esc(scene.time)}</div>`:""}${s.rows.map((m,i)=>line(s,m,i,t,peer)).join("")}</div>${!peer&&s.chatCounters.newMessages?`<button class="new-pill" ${attr("jumpNew")}>${icon("upDouble",true)} ${s.chatCounters.newMessages}条新消息</button>`:""}${composer(s,v)}${keyboardBlock}`+(s.held?`<div class="menu"><span>${icon("copy")}复制</span><button ${attr("translate",s.held)}>${icon("trans")}翻译</button><span>${icon("reply")}引用</span></div>`:"");
+ return `${chatHeader(s,members,peer)}<div class="log">${scene.showOpeningTime!==false&&s.rows.length&&!s.rows[0].timeLabel?`<div class="date stamp">今天 ${esc(scene.time)}</div>`:""}${s.rows.map((m,i)=>line(s,m,i,t,peer)).join("")}</div>${!peer&&s.chatCounters.newMessages?`<button class="new-pill" ${attr("jumpNew")}>${icon("upDouble",true)} ${s.chatCounters.newMessages}条新消息</button>`:""}${composer(s,v)}${keyboardBlock}`+(s.held?`<div class="menu"><span>${icon("copy")}复制</span><button ${attr("translate",s.held)}>${icon("trans")}翻译</button><span>${icon("reply")}引用</span></div>`:"");
 }
 function profile(s){
  const p=scene.people[s.person], posts=scene.posts.filter(post=>post.from===s.person);
@@ -223,7 +223,7 @@ function screen(s,t){
  el.innerHTML=({chat,privateChat:(state,time)=>chat({...state,rows:state.privateRows.get(state.recipient)},time,state.recipient),profile,moments,detail,mini,inbox,members,feed,contacts,discover,account,collection,archivedChat})[view](s,t)+(s.notice?notice(s,t):"");
  return el;
 }
-function layout(el,reset){
+function layout(el,reset,revealTranslation=mode==="timeline"){
  const playback=el.querySelector(".draft-playback");
  if(playback)playback.scrollTop=playback.scrollHeight;
 
@@ -236,8 +236,8 @@ function layout(el,reset){
  if(list&&!(mode==="manual"&&scrollMemory.has(el.dataset.key)))list.scrollTop=scene.inboxOffset||0;
  const log=el.querySelector(".log");
  if(log){
-  const added=log.dataset.anchor&&[...log.querySelectorAll("[data-op=hold]")].find(n=>n.dataset.id===log.dataset.anchor)?.nextElementSibling;
-  log.scrollTop=reset??(log.scrollHeight-log.clientHeight-(added?added.offsetHeight+4:0));
+  log.scrollTop=reset??log.scrollHeight;
+  if(revealTranslation)log.querySelector(".translation[data-anchor]")?.scrollIntoView({block:"nearest",container:"nearest",behavior:"instant"});
  }
  const feedList=el.querySelector(".feed-list");
  if(feedList&&!(mode==="manual"&&scrollMemory.has(el.dataset.key)))feedList.scrollTop=scene.feedScrollTop||0;
@@ -331,11 +331,11 @@ stage.addEventListener("pointercancel",()=>finishDrag(false));
 stage.addEventListener("lostpointercapture",e=>{if(e.target===stage)finishDrag(false)});
 window.addEventListener("blur",()=>finishDrag(false));
 stage.addEventListener("click",e=>{if(performance.now()<blockClickUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
-function draw(t,manualLayout=false){
+function draw(t,manualLayout=false,revealTranslation){
  now=t;const s=mode==="manual"?manualState:stateAt(t),stage=$("#stage");
  const oldLog=manualLayout?stage.querySelector(".log"):null;
  const keep=oldLog&&oldLog.scrollHeight-oldLog.scrollTop-oldLog.clientHeight>15?oldLog.scrollTop:undefined;
- const el=screen(s,t);stage.replaceChildren(el);layout(el,keep);
+ const el=screen(s,t);stage.replaceChildren(el);layout(el,keep,revealTranslation);
  const cover=el.dataset.view==="moments"&&scene.people[s.person]?.cover;
  const status=$("#status");
  if(status.dataset.cover!==(cover||"")){status.style.backgroundImage=cover?`url("${assets[cover]}")`:"";status.dataset.cover=cover||""}
@@ -409,7 +409,7 @@ function interact(op,id){
   const incoming=scene.timeline.find(x=>x.op==="notify"&&!s.rows.some(m=>m.id===x.message));
   if(incoming){clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>{if(mode==="manual"){apply(s,{...incoming,at:now-1});audio.hit("incoming");if(!drag?.front)draw(now,true)}},2600)}
  }
- draw(now,true);
+ draw(now,true,op==="translate");
  if(before!==s.stack.at(-1)&&!(before in homeTabs && op in homeTabs)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
   stage.lastElementChild.animate([{transform:op==="back"?"translateX(-36px)":"translateX(45px)",opacity:.8},{transform:"translateX(0)",opacity:1}],{duration:180,easing:"ease-out"});
  }

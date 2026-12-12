@@ -23,6 +23,53 @@ class OfflinePreview(unittest.TestCase):
         cls.browser.close()
         cls.pw.stop()
 
+    def test_translation_stays_in_view_in_overflowing_chat(self):
+        scene, assets = load_scene(TEMPLATES / "harbor/scene.json")
+        history = [{"id": f"prior-{i}", "from": "lan", "text": f"Update {i}"} for i in range(20)]
+        history[15]["translation"] = "An earlier update"
+        scene["messages"].extend(history)
+        scene["initial"] = [message["id"] for message in history] + ["meet"]
+        scene["timeline"] = [
+            {"at": 1, "op": "hold", "message": "meet"},
+            {"at": 2, "op": "translate", "message": "meet"},
+            {"at": 3, "op": "compose"},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "translation.html"
+            package(scene, assets, preview)
+            page = self.browser.new_page(viewport={"width": 390, "height": 844})
+            self.addCleanup(page.close)
+            page.goto(preview.as_uri() + "?capture")
+            log = page.locator(".log")
+            bottom_card = log.locator(".line:last-child .translation")
+
+            def assert_card_in_view(card):
+                bounds = card.bounding_box()
+                viewport = log.bounding_box()
+                self.assertGreaterEqual(bounds["y"], viewport["y"])
+                self.assertLessEqual(bounds["y"] + bounds["height"],
+                                     viewport["y"] + log.evaluate("el => el.clientHeight"))
+
+            self.assertTrue(log.evaluate("el => el.scrollHeight > el.clientHeight"))
+            page.evaluate("chatScene.seek(2)")
+            assert_card_in_view(bottom_card)
+            expanded_scroll = log.evaluate("el => el.scrollTop")
+            page.evaluate("chatScene.seek(3.5)")
+            assert_card_in_view(bottom_card)
+            page.evaluate("chatScene.seek(2)")
+            self.assertEqual(log.evaluate("el => el.scrollTop"), expanded_scroll)
+            assert_card_in_view(bottom_card)
+            page.evaluate("chatScene.seek(1)")
+            self.assertEqual(bottom_card.count(), 0)
+            page.locator('[data-op="translate"]').click()
+            assert_card_in_view(bottom_card)
+
+            earlier = log.locator('[data-id="prior-15"]')
+            earlier.evaluate("el => el.scrollIntoView({block: 'end'})")
+            earlier.click(button="right")
+            page.locator('[data-op="translate"]').click()
+            assert_card_in_view(log.locator('[data-id="prior-15"] + .translation'))
+
     def test_multiline_draft_grows_shrinks_and_matches_capture(self):
         from chat_scene.agent import produce
 

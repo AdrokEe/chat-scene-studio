@@ -12,6 +12,8 @@ $(".brand").textContent = "Phone Scene Studio";
 $("#clock").textContent = scene.time;
 const esc = text => String(text).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const glyphs = {
+ wifi:"M2 8a16 16 0 0 1 20 0M5.5 12a11 11 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 20h.01",
+ lock:"M6 10h12v11H6zM8 10V7a4 4 0 0 1 8 0v3",check:"m4 12 5 5L20 6",
  menu:"M4 8h16M4 16h16",close:"m5 5 14 14M19 5 5 19",plus:"M12 3v18M3 12h18",more:"M5 12h.01M12 12h.01M19 12h.01",
  edit:"M12 4H8a6 6 0 0 0-6 6v5a6 6 0 0 0 6 6h6a6 6 0 0 0 6-6M10 14l1-4L19 2q2-1 3 2l-8 9z",
  mic:"M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4",
@@ -38,8 +40,10 @@ function rich(text) {
   "<ul>"+block.split(/\n- /).map(line=>"<li>"+inline(line.replace(/^- /,""))+"</li>").join("")+"</ul>" :
   "<p>"+inline(block).replaceAll("\n","<br>")+"</p>").join("");
 }
-const initial = () => ({view:scene.startScreen, thread:0, draft:"", latest:"", scroll:0, muted:false, front:false,
+const conversation = () => ({view:scene.startScreen, thread:0, draft:"", latest:"", scroll:0, muted:false, front:false,
  captions:false, share:false, pop:"", vote:"", search:false, query:"", shift:false, numbers:false, blank:false});
+const initial = () => ({...conversation(),network:scene.network??"5G",ssid:scene.wifiSsid??"",offline:false,
+ glitch:false,panel:false,networks:null,notice:null});
 let state=initial(), time=0, playing=false, manual=false, started=0;
 const views={desktop:"手机桌面",juxin:"巨信",welcome:"Gemini 首页",menu:"对话菜单",answer:"阅读回答",keyboard:"输入问题",live:"Live 对话",camera:"视频通话"};
 function navigate(s,view){
@@ -49,12 +53,36 @@ function navigate(s,view){
 function send(s){if(s.draft.trim())s.latest=s.draft.trim();s.draft="";navigate(s,"answer");s.scroll=1;}
 function atTime(t){
  const s=initial();
+ let screenAt=0;
  for(const e of scene.timeline){
-  if(e.at>t)break;
+  if(e.at>t){
+   // Ease into the next position on the same answer, arriving exactly at its timestamp.
+   if(e.at-t>.35 || e.op==="send")break;
+   if(e.op!=="screen")continue;
+   if(s.view==="answer" && e.view==="answer" && (e.thread??s.thread)===s.thread && e.scroll!==undefined){
+    const start=Math.max(screenAt,e.at-.35),p=(t-start)/(e.at-start);
+    s.scroll+=(e.scroll-s.scroll)*p*p*(3-2*p);
+   }
+   break;
+  }
   switch(e.op){
-   case "screen": navigate(s,e.view);if(e.thread!==undefined){s.thread=e.thread;s.latest="";}s.scroll=e.scroll??0;break;
+   case "screen":
+    navigate(s,e.view);screenAt=e.at;
+    if(e.thread!==undefined){s.thread=e.thread;s.latest="";}
+    if(e.offline!==undefined)s.offline=e.offline;
+    s.scroll=e.scroll??0;break;
    case "draft": s.draft=Array.from(e.text).slice(0,Math.floor(Array.from(e.text).length*Math.min(1,(t-e.at)/e.duration))).join("");break;
-   case "send": send(s);break;
+   case "send": send(s);screenAt=e.at;break;
+   case "setNetwork": {
+    const age=t-e.at;
+    s.network=e.network;s.offline=false;
+    if(e.ssid!==undefined)s.ssid=e.ssid;
+    s.glitch=!!e.glitch && (age<.10 || (age>=.16 && age<.32));
+    break;
+   }
+   case "wifiPanel": s.panel=e.open;if(e.networks!==undefined)s.networks=e.networks;break;
+   case "notify": s.notice=e;break;
+   case "dismissNotify": s.notice=null;break;
    case "flip": s.front=!s.front;break;
    case "mute": s.muted=!s.muted;break;
    case "captions": s.captions=!s.captions;break;
@@ -91,7 +119,8 @@ function menu(s){
 }
 function article(s){
  const t=scene.threads[s.thread];
- return '<div class="p-thread">'+(s.blank?"":'<div class="prompt">'+esc(t.question)+'</div>'+rich(t.answer))+
+ const photo=t.questionImage?'<img class="p-question-image" alt="随问题上传的照片" src="'+assets[t.questionImage]+'">':"";
+ return '<div class="p-thread">'+(s.blank?"":'<div class="prompt">'+photo+esc(t.question)+'</div>'+rich(t.answer))+
  (s.latest?'<div class="prompt">'+esc(s.latest)+'</div>'+rich(t.reply||t.answer):'')+
  '<div class="rating">'+button("like","赞","like",s.vote==="like"?"selected":"")+button("dislike","不喜欢","dislike",s.vote==="dislike"?"selected":"")+
  button("copy","复制回答","copy")+button("more","回答选项","more")+button("read","朗读选项","volume")+
@@ -123,16 +152,50 @@ function app(s){
  else if(camera && !scene.cameraImage)content="";
  else if(camera)content='<img class="p-camera '+(s.front&&!scene.frontImage?"flip":"")+'" alt="本地摄像头示例" src="'+assets[s.front&&scene.frontImage?scene.frontImage:scene.cameraImage]+'">';
  else content=edit&&s.blank&&!s.latest?"":article(s);
+ const offline=(welcome||s.view==="answer") && (s.network==="none"||s.offline);
  return '<div class="p-screen '+(welcome?'p-welcome':camera?'':'p-read')+(edit?' p-edit':'')+'">'+content+header(s)+
+ (offline?'<div class="p-offline" role="status">'+icon("wifi")+esc(scene.offlineText??"无网络连接，无法连接至服务器")+'</div>':'')+
  (live?tools(s):compose(s)+(edit?keyboard(s):""))+
  (live&&s.captions?'<div class="p-pop">对话字幕 · '+esc(scene.threads[s.thread].question)+'</div>':'')+'</div>';
 }
+function paintNetwork(doc,s){
+ const signals=doc?.querySelector(".signals");
+ if(!signals)return;
+ const wifi=s.network==="wifi",cellular=s.network==="5G"||s.network==="LTE";
+ const label=wifi?("Wi-Fi"+(s.ssid?" · "+s.ssid:"")):cellular?s.network:"无服务";
+ signals.innerHTML='<span class="p-network'+(s.glitch?' glitch':'')+'" aria-label="'+esc(label)+'">'+
+  (wifi?icon("wifi"):(cellular?'<i></i>':'')+esc(label))+'</span><em></em>';
+}
+function wifiPanel(s){
+ const networks=s.networks??(s.ssid?[{ssid:s.ssid,connected:s.network==="wifi"}]:[]);
+ const rows=networks.map(n=>{
+  const current=n.connecting?"正在连接":n.connected?"已连接":"";
+  return '<li><span class="p-selection" aria-label="'+current+'">'+
+   (n.connecting?'<span class="p-connecting"></span>':n.connected?icon("check"):'')+'</span>'+
+   '<span class="p-ssid">'+esc(n.ssid)+(n.connecting?'<small>正在连接…</small>':'')+'</span>'+
+   (n.locked?'<span aria-label="加密网络">'+icon("lock")+'</span>':'')+icon("wifi")+'</li>';
+ }).join("");
+ return '<div class="p-shade"><section class="p-wifi-panel" role="dialog" aria-label="Wi-Fi">'+
+  '<header><span>'+icon("wifi")+'</span><h2>Wi-Fi</h2>'+button("closeWifi","关闭 Wi-Fi 面板","close")+
+  '</header><ul>'+rows+'</ul></section></div>';
+}
+function notification(n){
+ const app=n.app??"巨信";
+ return '<button class="p-notification" data-do="dismissNotify"><span class="p-app-badge">'+
+  (app==="巨信"?icon("chat"):esc(Array.from(app)[0]??""))+'</span><span class="p-notice-copy">'+
+  '<span class="p-notice-meta">'+esc(app)+'<time>'+esc(n.time??"现在")+'</time></span>'+
+  '<strong>'+esc(n.title)+'</strong><span>'+esc(n.body)+'</span>'+
+  (n.translation?'<small>'+esc(n.translation)+'</small>':'')+'</span></button>';
+}
 const frame=document.createElement("iframe");
 frame.className="p-chat-frame";frame.title="巨信";frame.hidden=true;
-const frameReady=new Promise(resolve=>frame.addEventListener("load",resolve,{once:true}));
+const frameReady=new Promise(resolve=>frame.addEventListener("load",()=>{
+ paintNetwork(frame.contentDocument,state);resolve();
+},{once:true}));
 frame.srcdoc=chatHtml;
 const surface=document.createElement("div");
-stage.append(frame,surface);
+const overlays=document.createElement("div");
+stage.append(frame,surface,overlays);
 const home=$(".home");
 home.setAttribute("role","button");home.setAttribute("aria-label","返回手机桌面");home.tabIndex=0;
 home.onclick=()=>act("desktop");
@@ -144,18 +207,27 @@ function sizeField(){
  const last=field.closest(".p-compose").lastElementChild;
  last.dataset.do=field.value?"send":"live";last.setAttribute("aria-label",field.value?"发送":"进入 Live");last.innerHTML=icon(field.value?"send":"live");
 }
-let signature="",menuReturn="welcome",keyboardReturn="welcome";
+let signature="",lastScroll,menuReturn="welcome",keyboardReturn="welcome";
 function paint(s,force=false){
- const key=JSON.stringify(s);
- if(!force&&signature===key)return;
- signature=key;phone.dataset.screen=s.view;phone.dataset.live=["live","camera"].includes(s.view);
- document.body.classList.toggle("clear-camera",s.view==="camera" && !scene.cameraImage);
- frame.hidden=s.view!=="juxin";surface.hidden=!frame.hidden;
- if(!frame.hidden){if(!manual)frame.contentWindow.chatScene?.seek(0);return;}
- surface.innerHTML=app(s);
- if(s.pop){const pop=document.createElement("div");pop.className="p-pop";pop.textContent=s.pop;pop.insertAdjacentHTML("beforeend",button("dismissPop","关闭","close"));surface.append(pop);}
- sizeField();
- const scroll=$(".p-thread");if(scroll)scroll.scrollTop=s.scroll*(scroll.scrollHeight-scroll.clientHeight);
+ const {scroll,...display}=s,key=JSON.stringify(display);
+ if(!force&&signature===key&&scroll===lastScroll)return;
+ if(force||signature!==key){
+  signature=key;phone.dataset.screen=s.view;phone.dataset.live=["live","camera"].includes(s.view);
+  document.body.classList.toggle("clear-camera",s.view==="camera" && !scene.cameraImage);
+  paintNetwork(document,s);
+  overlays.innerHTML=(s.panel?wifiPanel(s):"")+(s.notice?notification(s.notice):"");
+  frame.hidden=s.view!=="juxin";surface.hidden=!frame.hidden;
+  if(frame.hidden){
+   surface.innerHTML=app(s);
+   if(s.pop){const pop=document.createElement("div");pop.className="p-pop";pop.textContent=s.pop;pop.insertAdjacentHTML("beforeend",button("dismissPop","关闭","close"));surface.append(pop);}
+   sizeField();
+  }else{
+   if(!manual)frame.contentWindow.chatScene?.seek(0);
+   paintNetwork(frame.contentDocument,s);
+  }
+ }
+ lastScroll=scroll;
+ const reader=surface.querySelector(".p-thread");if(reader)reader.scrollTop=scroll*(reader.scrollHeight-reader.clientHeight);
 }
 function stop(){playing=false;audio.stop();$("#play").textContent="播放";}
 function seek(t){
@@ -183,7 +255,9 @@ function act(a){
  const reader=$(".p-thread");if(reader)s.scroll=reader.scrollTop/Math.max(1,reader.scrollHeight-reader.clientHeight);
  if(a==="menu"){menuReturn=s.view;navigate(s,"menu");}
  else if(a==="closeMenu")navigate(s,menuReturn);
- else if(a==="new"){Object.assign(s,initial());navigate(s,"welcome");}
+ else if(a==="new"){Object.assign(s,conversation());navigate(s,"welcome");}
+ else if(a==="closeWifi")s.panel=false;
+ else if(a==="dismissNotify")s.notice=null;
  else if(a==="keyboard"){keyboardReturn=s.view;if(s.view==="welcome")s.blank=true;navigate(s,"keyboard");}
  else if(a.startsWith("thread-")){s.thread=Number(a.slice(7));s.blank=false;s.latest="";s.draft="";s.scroll=1;navigate(s,"answer");}
  else if(a==="send"){if(!s.draft.trim())return;send(s);}

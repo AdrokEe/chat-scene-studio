@@ -45,8 +45,13 @@ def validate_scene(data, asset_dir, fallback=None):
         view, last, end = data["startScreen"], -1, 0
         for event in data["timeline"]:
             at = event["at"]
-            check(last < at < data["duration"] and at >= end, "overlapping or unordered phone events")
-            last, end = at, at + event.get("duration", 0)
+            system_event = event["op"] in ("setNetwork", "wifiPanel", "notify", "dismissNotify")
+            check(last < at < data["duration"] and (system_event or at >= end),
+                  "overlapping or unordered phone events")
+            last = at
+            if system_event:
+                continue
+            end = at + event.get("duration", 0)
             check(end <= data["duration"], "event exceeds scene duration")
             if event["op"] == "screen":
                 view = event["view"]
@@ -57,9 +62,11 @@ def validate_scene(data, asset_dir, fallback=None):
                     view = "answer"
             elif event["op"] == "flip":
                 check(view == "camera", "open camera before flipping")
-            else:
+            elif event["op"] in ("mute", "captions"):
                 check(view in ("live", "camera"), "open Live for call controls")
-        return read_assets([data[key] for key in ("cameraImage", "frontImage") if key in data], asset_dir, fallback)
+        names = [data[key] for key in ("cameraImage", "frontImage") if key in data]
+        names.extend(thread["questionImage"] for thread in data["threads"] if "questionImage" in thread)
+        return read_assets(names, asset_dir, fallback)
     people = data["people"]
     messages = indexed(data["messages"], "message")
     posts = indexed(data["posts"], "post")

@@ -1,9 +1,14 @@
+import base64
+from io import BytesIO
+import json
 from pathlib import Path
 import tempfile
 import unittest
+import wave
 
 from chat_scene.agent import produce, template
-from chat_scene.cli import load_scene
+from chat_scene.cli import TEMPLATES, load_scene, validate_scene
+from chat_scene.sound import RATE, browser_sound, write_sound
 
 try:
     from chat_scene.video import launch, sync_playwright
@@ -12,6 +17,173 @@ except ImportError:
 
 
 class PhoneScene(unittest.TestCase):
+    def test_question_image_portable_bundle(self):
+        scene = template("gemini-phone")
+        scene["threads"][1]["questionImage"] = "attachment.jpeg"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            image = (TEMPLATES / "gemini-phone" / "pier.jpg").read_bytes()
+            (root / "attachment.jpeg").write_bytes(image)
+            job = produce(scene, root, asset_dir=root, video=False)
+            run = Path(job["directory"])
+            source = run / job["files"]["scene"]
+            self.assertEqual((source.parent / "attachment.jpeg").read_bytes(), image)
+            self.assertEqual(load_scene(source)[0], scene)
+            html = (run / job["files"]["preview"]).read_text(encoding="utf8")
+            config = json.loads(html.split('<script id="config" type="application/json">')[1].split('</script>')[0])
+            uri = "data:image/jpeg;base64," + base64.b64encode(image).decode("ascii")
+            self.assertEqual(config["assets"], {"attachment.jpeg": uri})
+
+    def test_invalid_phone_fields_and_assets(self):
+        scene = template("gemini-phone")
+        root = TEMPLATES / "gemini-phone"
+        for patch in ({"network": "4G"}, {"wifiSsid": 7}, {"offlineText": False}):
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                validate_scene({**scene, **patch}, root)
+        for event in ({"op": "screen", "view": "welcome", "offline": 1},
+                      {"op": "setNetwork", "network": "wifi", "glitch": "true"},
+                      {"op": "wifiPanel", "open": True, "networks": [{"locked": True}]},
+                      {"op": "notify", "title": "Missing body"},
+                      {"op": "dismissNotify", "title": "Extra field"}):
+            with self.subTest(event=event), self.assertRaises(ValueError):
+                validate_scene({**scene, "timeline": [{"at": 1, **event}]}, root)
+        for name in ("../pier.jpg", "pier.svg", "missing.webp"):
+            scene["threads"][0]["questionImage"] = name
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "questionImage|missing local asset"):
+                validate_scene(scene, root)
+
+    def test_notification_during_draft_does_not_end_typing(self):
+        scene = template("gemini-phone")
+        scene["timeline"] = [{"at": 1, "op": "screen", "view": "keyboard"},
+                             {"at": 2, "op": "draft", "text": "Hello", "duration": 2},
+                             {"at": 3, "op": "notify", "title": "Hi", "body": "Hello"},
+                             {"at": 4, "op": "send"}]
+        validate_scene(scene, TEMPLATES / "gemini-phone")
+        scene["timeline"][-1]["at"] = 3.5
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            validate_scene(scene, TEMPLATES / "gemini-phone")
+
+    def test_phone_notification_chime_in_preview_and_pcm(self):
+        scene = {"app": "phone", "duration": 2, "timeline": [
+            {"at": .5, "op": "notify", "title": "Hi", "body": "Hello"},
+            {"at": 1, "op": "dismissNotify"}]}
+        sound = browser_sound(scene)
+        self.assertEqual(sound["cues"], [(.5, "chime", .65)])
+        with wave.open(BytesIO(base64.b64decode(sound["clips"]["chime"]))) as clip:
+            self.assertEqual(clip.getframerate(), RATE)
+            samples = clip.readframes(clip.getnframes())
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sound.wav"
+            write_sound(scene, path)
+            with wave.open(str(path)) as mix:
+                self.assertFalse(any(mix.readframes(RATE // 2)))
+                rendered = mix.readframes(len(samples) // 2)
+                self.assertTrue(any(rendered))
+                self.assertFalse(any(mix.readframes(RATE)))
+
+    @unittest.skipUnless(sync_playwright, "install the video extra for browser tests")
+    def test_phone_system_overlays_and_reconnection(self):
+        networks = [{"ssid": "SU_FREE_WIFI", "connecting": True}, {"ssid": "Office", "locked": True}]
+        scene = {**template("gemini-phone"), "startScreen": "welcome", "wifiSsid": "Campus",
+                 "offlineText": "Gemini 暂时离线", "timeline": [
+                     {"at": .25, "op": "setNetwork", "network": "wifi"},
+                     {"at": .5, "op": "wifiPanel", "open": True},
+                     {"at": .75, "op": "wifiPanel", "open": False},
+                     {"at": 1, "op": "screen", "view": "welcome", "offline": True},
+                     {"at": 2, "op": "setNetwork", "network": "LTE"},
+                     {"at": 3, "op": "setNetwork", "network": "none"},
+                     {"at": 4, "op": "screen", "view": "answer"},
+                     {"at": 5, "op": "wifiPanel", "open": True, "networks": networks},
+                     {"at": 6, "op": "setNetwork", "network": "wifi", "ssid": "SU_FREE_WIFI", "glitch": True},
+                     {"at": 6.5, "op": "wifiPanel", "open": True,
+                      "networks": [{"ssid": "SU_FREE_WIFI", "connected": True}]},
+                     {"at": 7, "op": "screen", "view": "juxin"},
+                     {"at": 8, "op": "notify", "app": "校园", "title": "周舟", "body": "Meet <here>",
+                      "translation": "这里见", "time": "12:38"},
+                     {"at": 9, "op": "wifiPanel", "open": False},
+                     {"at": 10, "op": "dismissNotify"}]}
+        with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+            job = produce(scene, tmp, video=False)
+            browser = launch(pw)
+            try:
+                page = browser.new_page(viewport={"width": 390, "height": 844})
+                page.goto((Path(job["directory"]) / job["files"]["preview"]).as_uri() + "?capture")
+                page.evaluate("chatScene.ready")
+                def seek(t):
+                    page.evaluate("t => chatScene.seek(t)", t)
+                status = page.locator("#status .p-network")
+                offline = page.locator(".p-offline")
+                panel = page.get_by_role("dialog", name="Wi-Fi")
+                self.assertEqual(status.inner_text(), "5G")
+                seek(.5)
+                self.assertTrue(panel.get_by_text("Campus").is_visible())
+                self.assertTrue(panel.get_by_label("已连接").is_visible())
+                seek(1)
+                self.assertEqual(offline.inner_text(), scene["offlineText"])
+                seek(2)
+                self.assertEqual(status.inner_text(), "LTE")
+                self.assertTrue(offline.is_hidden())
+                seek(3)
+                self.assertEqual(status.inner_text(), "无服务")
+                self.assertTrue(offline.is_visible())
+                seek(5)
+                self.assertTrue(offline.is_visible())
+                self.assertTrue(panel.get_by_text("正在连接…").is_visible())
+                self.assertEqual(panel.get_by_label("加密网络").count(), 1)
+                for t, lit in ((6.04, True), (6.12, False), (6.2, True), (6.4, False)):
+                    seek(t)
+                    self.assertEqual("glitch" in status.get_attribute("class").split(), lit)
+                    self.assertTrue(offline.is_hidden())
+                    self.assertIn("SU_FREE_WIFI", status.get_attribute("aria-label"))
+                seek(8)
+                self.assertTrue(panel.get_by_label("已连接").is_visible())
+                child = page.frame_locator("iframe").locator(".p-network")
+                self.assertEqual(child.get_attribute("aria-label"), "Wi-Fi · SU_FREE_WIFI")
+                notice = page.locator(".p-notification")
+                for value in ("校园", "周舟", "Meet <here>", "这里见", "12:38"):
+                    self.assertIn(value, notice.inner_text())
+                seek(9)
+                self.assertTrue(notice.is_visible())
+                self.assertTrue(panel.is_hidden())
+                seek(10)
+                self.assertTrue(notice.is_hidden())
+                seek(5.5)
+                self.assertTrue(panel.is_visible())
+                self.assertTrue(notice.is_hidden())
+                self.assertTrue(offline.is_visible())
+            finally:
+                browser.close()
+
+    @unittest.skipUnless(sync_playwright, "install the video extra for browser tests")
+    def test_photo_and_long_answer_scroll_at_capture_times(self):
+        scene = template("gemini-phone")
+        scene.update(network="none", startScreen="answer", timeline=[
+            {"at": 1, "op": "setNetwork", "network": "5G"},
+            {"at": 2, "op": "screen", "view": "answer", "scroll": .5},
+            {"at": 3, "op": "screen", "view": "answer", "scroll": 1},
+            {"at": 4, "op": "screen", "view": "answer", "thread": 1}])
+        scene["threads"][0].update(questionImage="pier.jpg", answer="\n\n".join(
+            f"{i}. Read this item carefully.\n" + "读完这一条，再看下一条。" * 8 for i in range(1, 11)))
+        with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+            job = produce(scene, tmp, asset_dir=TEMPLATES / "gemini-phone", video=False)
+            browser = launch(pw)
+            try:
+                page = browser.new_page(viewport={"width": 390, "height": 844})
+                page.goto((Path(job["directory"]) / job["files"]["preview"]).as_uri() + "?capture")
+                page.evaluate("chatScene.ready")
+                self.assertEqual(page.locator(".p-offline").inner_text(), "无网络连接，无法连接至服务器")
+                photo = page.locator(".prompt > img:first-child")
+                self.assertGreater(photo.evaluate("img => img.naturalWidth"), 0)
+                for t, expected in ((1, 0), (1.825, .25), (2, .5), (2.825, .75), (3, 1), (1.825, .25)):
+                    page.evaluate("t => chatScene.seek(t)", t)
+                    fraction = page.locator("#stage .p-thread").evaluate(
+                        "el => el.scrollTop / (el.scrollHeight - el.clientHeight)")
+                    self.assertAlmostEqual(fraction, expected, delta=.002)
+                page.evaluate("chatScene.seek(4)")
+                self.assertEqual(photo.count(), 0)
+            finally:
+                browser.close()
+
     def test_seeded_phone_content(self):
         self.assertEqual(template("gemini-phone", seed="demo"), template("gemini-phone", seed="demo"))
         variants = [template("gemini-phone", seed=i) for i in range(10)]

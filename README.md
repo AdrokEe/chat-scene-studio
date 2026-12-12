@@ -26,6 +26,23 @@ python -m chat_scene render "<run>/source/scene.json" -o overlay.mov
 
 `app: "phone"` 选择手机模拟器，`chatTemplate` 选择桌面上的巨信场景。修改 `threads` 中的 `question`、`answer`、`reply` 来编排问答。视频通话默认透明。交互编辑器用棋盘格标出透明区域。需要相机画面时，把本地相机图片放在 JSON 旁，通过 `cameraImage`、`frontImage` 指定两个镜头。只提供一张时，翻转按钮用镜像演示切换。时间轴用 `screen` 指定画面，用 `draft` 指定输入文字与时长，`send`、`mute`、`flip`、`captions` 可独立定时。全部参数可用 `python -m chat_scene catalog --schema --app phone` 查询。
 
+每条对话可用 `questionImage` 指定随问题显示的本地 JPG、JPEG、PNG 或 WebP。图片与场景 JSON 放在同一目录，生成的 HTML 会嵌入图片。
+
+手机初始网络由 `network` 指定，默认是 `5G`，也可选 `LTE`、`wifi` 或 `none`。`wifiSsid` 指定 Wi-Fi 名称。离线时，Gemini 首页和回答页会显示 `offlineText`。在 `screen` 动作中设置 `offline: true` 可单独模拟 Gemini 离线；恢复网络后提示会消失。下面的时间轴片段演示连接网络和接收通知。
+
+```json
+[
+  {"at": 1, "op": "wifiPanel", "open": true, "networks": [{"ssid": "Campus", "connecting": true}]},
+  {"at": 2, "op": "setNetwork", "network": "wifi", "ssid": "Campus", "glitch": true},
+  {"at": 2.1, "op": "wifiPanel", "open": true, "networks": [{"ssid": "Campus", "connected": true}]},
+  {"at": 3, "op": "wifiPanel", "open": false},
+  {"at": 4, "op": "notify", "title": "小满", "body": "See you there!", "translation": "到时见！"},
+  {"at": 6, "op": "dismissNotify"}
+]
+```
+
+阅读长回答时，在同一对话上连续安排 `screen` 动作，设置 `view: "answer"` 和 `scroll`。取值从顶部的 `0` 到底部的 `1`，画面会在指定时刻到达该位置，拖动预览进度条也可查看滚动途中的画面。
+
 ## 让 Agent 制作界面与视频
 
 安装下面「导出视频」一节的依赖后，在仓库里运行这条命令，即可用 [拍船集合配方](examples/lighthouse.json) 生成一套可编辑源文件、离线 HTML 和 MP4。

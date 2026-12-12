@@ -32,7 +32,12 @@ body.phone-studio {background:#edf0f5}
 .p-tile {background:white;border-radius:15px;width:58px;height:58px;display:grid;place-items:center;box-shadow:0 5px 16px #0a14242b}
 .p-tile.chat {background:#0dbf67;color:white}.p-tile.chat .p-icon {width:34px;height:34px}
 .p-thread {position:absolute;inset:0;overflow:auto;padding:116px 23px 146px;font-size:16px;line-height:1.58;scrollbar-width:none}
+#phone[data-screen="answer"] .p-thread {top:108px;bottom:106px;padding-top:8px;padding-bottom:40px}
 .p-thread .prompt {margin:0 0 25px auto;width:fit-content;max-width:85%;padding:12px 17px;background:#eff1f6;border-radius:21px}
+.p-question-image {display:block;width:217px;max-width:100%;height:156px;object-fit:contain;background:#e4e7ed;border-radius:12px;margin:0 0 9px}
+.p-offline {position:absolute;z-index:2;bottom:115px;left:7%;right:7%;display:flex;align-items:center;gap:10px;padding:11px 15px;background:#fafafbf5;border:1px solid #d4d6dc;border-radius:15px;color:#545962;font-size:14px;box-shadow:0 2px 10px #1a23400d}
+.p-offline .p-icon {width:18px;height:18px;flex:none}
+#phone[data-screen="answer"] .p-screen:has(.p-offline) .p-thread {bottom:166px}
 .p-thread p,.p-thread ul {margin:0 0 17px}.p-thread ul {padding-left:34px;list-style-type:circle}.p-thread li {margin:9px 0;padding-left:4px}
 .p-thread .rating {display:flex;gap:4px;align-items:center}.rating button:last-child {margin-left:auto}
 .p-note {font-size:13px;color:#777;margin-top:14px}
@@ -66,6 +71,26 @@ body.phone-studio {background:#edf0f5}
 .p-pop {position:absolute;top:101px;right:16px;background:white;box-shadow:0 4px 28px #0002;border-radius:18px;z-index:5;padding:14px;max-width:85%;font-size:15px}
 .p-pop button {padding:8px}
 .p-chat-frame {position:absolute;inset:0;width:100%;height:100%;border:none}
+.p-shade {position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#26324266;backdrop-filter:blur(12px)}
+.p-wifi-panel {width:84%;max-height:72%;display:flex;flex-direction:column;padding:18px;border-radius:30px;background:#f3f4f7e8;color:#16181c;border:1px solid #ffffffa8;box-shadow:0 16px 56px #10172a2e}
+.p-wifi-panel header {display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.p-wifi-panel header>span {width:36px;height:36px;display:grid;place-items:center;background:#1479ef;color:white;border-radius:50%}
+.p-wifi-panel h2 {font-size:21px;margin:0}
+.p-wifi-panel header .p-button {margin-left:auto;color:#606772}
+.p-wifi-panel ul {margin:0;padding:0 8px;overflow:auto;list-style:none}
+.p-wifi-panel li {display:flex;align-items:center;gap:9px;min-height:48px;font-size:16px}
+.p-wifi-panel li+li {border-top:1px solid #1623381c}
+.p-wifi-panel li .p-icon {width:18px;height:18px}
+.p-selection {width:18px;color:#1479ef;flex:none}
+.p-connecting {display:block;width:15px;height:15px;border:2px solid #bbc2ca;border-top-color:#396aa2;border-radius:50%}
+.p-ssid {flex:1;overflow-wrap:anywhere}
+.p-ssid small {display:block;color:#566172;font-size:12px}
+.p-notification {position:absolute;z-index:7;inset:47px 10px auto;display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:22px;background:#f9f9f9eb;backdrop-filter:blur(20px);color:#191a1c;text-align:left;box-shadow:0 4px 20px #14203429;border:1px solid #ffffffa6}
+.p-app-badge {flex:none;display:grid;place-items:center;width:39px;height:39px;border-radius:10px;background:#13a85d;color:white;font-weight:650}
+.p-notice-copy {min-width:0;flex:1;display:grid;gap:2px;line-height:1.35;font-size:14px;overflow-wrap:anywhere}
+.p-notice-meta {display:flex;justify-content:space-between;color:#65676c;font-size:12px}
+.p-notice-copy small {color:#5a5e65;font-size:12px}
+.p-notice-copy>span:not(.p-notice-meta),.p-notice-copy>strong,.p-notice-copy>small {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .p-screen .selected {color:#277bd4}
 
 .clear-camera .p-screen,.phone-studio.clear-camera #phone,.clear-camera .shell {background:transparent}

@@ -1,6 +1,8 @@
 """Shared foley cues for browser playback and the offline PCM mix."""
 from array import array
 import base64
+from functools import lru_cache
+from io import BytesIO
 import math
 from pathlib import Path
 import sys
@@ -15,7 +17,9 @@ CLIPS = ("incoming", "press", "key")
 def cues(scene):
     for event in scene["timeline"]:
         op, at = event["op"], event["at"]
-        if op in ("message", "notify"):
+        if op == "notify" and scene.get("app") == "phone":
+            yield at, "chime", .65
+        elif op in ("message", "notify"):
             yield at, "incoming", 1
         elif op in ("send", "confirm"):
             yield at, "press", 1
@@ -24,19 +28,45 @@ def cues(scene):
             count = min(units, max(1, int(event["duration"] / .045)))
             for i in range(count):
                 yield at + event["duration"] * i / count, "key", (.83, 1, .88)[i % 3]
-        elif op != "swipeBack":
+        elif op not in ("swipeBack", "setNetwork", "dismissNotify"):
             yield at, "press", .35
 
 
+@lru_cache(maxsize=1)
+def _chime():
+    """Two overlapping, softly decaying sine tones for a phone push banner."""
+    pcm = array("h", [0]) * round(.48 * RATE)
+    for onset, frequency in ((0, 784), (.095, 1046.5)):
+        offset = round(onset * RATE)
+        for i in range(round(.38 * RATE)):
+            t = i / RATE
+            envelope = min(1, t / .009, (.38 - t) / .03) * math.exp(-11 * t)
+            pcm[offset + i] += round(8300 * envelope * math.sin(math.tau * frequency * t))
+    if sys.byteorder != "little":
+        pcm.byteswap()
+    output = BytesIO()
+    with wave.open(output, "wb") as wav:
+        wav.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
+        wav.writeframes(pcm.tobytes())
+    return output.getvalue()
+
+
+def _clips(scene):
+    clips = {name: (AUDIO / f"{name}.wav").read_bytes() for name in CLIPS}
+    if scene.get("app") == "phone" and any(e["op"] == "notify" for e in scene["timeline"]):
+        clips["chime"] = _chime()
+    return clips
+
+
 def browser_sound(scene):
-    clips = {name: base64.b64encode((AUDIO / f"{name}.wav").read_bytes()).decode("ascii") for name in CLIPS}
+    clips = {name: base64.b64encode(data).decode("ascii") for name, data in _clips(scene).items()}
     return {"clips": clips, "cues": list(cues(scene))}
 
 
 def write_sound(scene, path):
     clips = {}
-    for name in CLIPS:
-        with wave.open(str(AUDIO / f"{name}.wav"), "rb") as source:
+    for name, data in _clips(scene).items():
+        with wave.open(BytesIO(data), "rb") as source:
             pcm = array("h", source.readframes(source.getnframes()))
         if sys.byteorder != "little":
             pcm.byteswap()

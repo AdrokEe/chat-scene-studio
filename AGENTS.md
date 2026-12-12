@@ -9,3 +9,5 @@ For template-based requests, use the packaged [Agent skill](chat_scene/skills/ch
 5. For engine changes, run the unit tests and browser smoke tests. Keep generated media and private scenes outside source control. Publish only intended fictional examples or approved assets.
 
 Use the `unread-states` template to animate badges. Define per-thread counts once in `inboxRows` and the unlisted count with `otherUnread`. Use timeline events or the preview JavaScript API for updates. See the state controls in README.md.
+
+For phone launcher and Gemini Live scenes, start from `gemini-phone` and inspect `catalog --schema --app phone`. Camera views use local image fixtures.

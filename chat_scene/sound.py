@@ -19,8 +19,8 @@ def cues(scene):
             yield at, "incoming", 1
         elif op in ("send", "confirm"):
             yield at, "press", 1
-        elif op == "type":
-            units = sum(len(p["pinyin"]) + 2 for p in event["parts"])
+        elif op in ("type", "draft"):
+            units = len(event["text"]) if op == "draft" else sum(len(p["pinyin"]) + 2 for p in event["parts"])
             count = min(units, max(1, int(event["duration"] / .045)))
             for i in range(count):
                 yield at + event["duration"] * i / count, "key", (.83, 1, .88)[i % 3]

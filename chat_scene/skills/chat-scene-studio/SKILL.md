@@ -1,13 +1,15 @@
 ---
 name: chat-scene-studio
-description: 用本地 Chat Scene Studio 制作和修改巨信 iPhone 聊天界面、可交互 HTML 与带操作音的 MP4。适用于从剧本生成群聊、联系人、朋友圈、小程序、打字和未读状态演示。
+description: 用本地 Chat Scene Studio 制作和修改手机桌面、Gemini 与巨信 iPhone 界面、可交互 HTML 与带操作音的 MP4。适用于从剧本生成群聊、联系人、朋友圈、小程序、打字和未读状态演示。
 ---
 
-# 巨信场景制作
+# 手机场景制作
 
 运行 `python -m chat_scene catalog` 获取本机版本的模板与示范动作。若模块尚未安装，从项目仓库或对应版本的 wheel 安装 `chat-scene-studio[video]`。首次录制需要 FFmpeg 和 Chromium，已有 Chrome 或 Edge 也可用。项目地址 https://github.com/AdrokEe/chat-scene-studio 。
 
 用 `python -m chat_scene catalog --template harbor` 查看完整场景和 ID。`harbor` 包含七项操作和侧滑，`studio-door` 是私聊，`address-book` 是通讯录，`unread-states` 演示红点和已读联动。用 `catalog --schema` 查询字段和事件参数。
+
+手机桌面、Gemini、Live 视频通话选 `gemini-phone`。用 `catalog --schema --app phone` 查看状态与动作，配方的 `set` 可改 `threads`、`cameraImage`、`frontImage` 与 `timeline`。摄像头使用 JSON 旁的本地图片。
 
 ## 写内容
 

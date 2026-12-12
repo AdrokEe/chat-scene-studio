@@ -34,10 +34,32 @@ def load_scene(source):
 
 
 def validate_scene(data, asset_dir, fallback=None):
-    schema = json.loads((ROOT / "schema.json").read_text(encoding="utf8"))
+    phone = isinstance(data, dict) and data.get("app") == "phone"
+    schema = json.loads((ROOT / ("phone-schema.json" if phone else "schema.json")).read_text(encoding="utf8"))
     for error in Draft202012Validator(schema).iter_errors(data):
         location = ".".join(map(str, error.absolute_path)) or "scene"
         raise ValueError(f"{location}: {error.message}")
+    if phone:
+        chat = TEMPLATES / data["chatTemplate"] / "scene.json"
+        check(chat.is_file() and "people" in json.loads(chat.read_text(encoding="utf8")), "unknown chat template")
+        view, last, end = data["startScreen"], -1, 0
+        for event in data["timeline"]:
+            at = event["at"]
+            check(last < at < data["duration"] and at >= end, "overlapping or unordered phone events")
+            last, end = at, at + event.get("duration", 0)
+            check(end <= data["duration"], "event exceeds scene duration")
+            if event["op"] == "screen":
+                view = event["view"]
+                check(event.get("thread", 0) < len(data["threads"]), "unknown phone thread")
+            elif event["op"] in ("draft", "send"):
+                check(view == "keyboard", "open keyboard before typing or sending")
+                if event["op"] == "send":
+                    view = "answer"
+            elif event["op"] == "flip":
+                check(view == "camera", "open camera before flipping")
+            else:
+                check(view in ("live", "camera"), "open Live for call controls")
+        return read_assets([data[key] for key in ("cameraImage", "frontImage") if key in data], asset_dir, fallback)
     people = data["people"]
     messages = indexed(data["messages"], "message")
     posts = indexed(data["posts"], "post")
@@ -155,33 +177,51 @@ def validate_scene(data, asset_dir, fallback=None):
                 check(t + e["duration"] <= until, f"{pos}: gesture overlaps next event")
             if e.get("outcome") != "cancel":
                 stack.pop()
-    assets = {}
+    names = []
     for item in [*messages.values(), *posts.values(), *people.values(), *entries, {"previewImages": [*data.get("emojiImages", {}).values(), *data.get("directoryIcons", {}).values()]}]:
         media = [item[key] for key in ("image", "avatar", "cover") if key in item]
-        for name in [*media, *item.get("previewImages", [])]:
-            if name in assets:
-                continue
-            root = asset_dir
-            if fallback is not None and not (root / name).exists():
-                root = fallback
-            path = (root / name).resolve()
-            check(path.parent == root.resolve() and path.is_file(), f"missing local asset: {name}")
-            check(path.stat().st_size <= 12_000_000, f"image exceeds 12 MB: {name}")
-            encoded = base64.b64encode(path.read_bytes()).decode("ascii")
-            assets[name] = f"data:{mimetypes.guess_type(name)[0]};base64,{encoded}"
+        names.extend([*media, *item.get("previewImages", [])])
+    return read_assets(names, asset_dir, fallback)
+
+
+def read_assets(names, asset_dir, fallback):
+    assets = {}
+    for name in names:
+        if name in assets:
+            continue
+        root = asset_dir
+        if fallback is not None and not (root / name).exists():
+            root = fallback
+        path = (root / name).resolve()
+        check(path.parent == root.resolve() and path.is_file(), f"missing local asset: {name}")
+        check(path.stat().st_size <= 12_000_000, f"image exceeds 12 MB: {name}")
+        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+        assets[name] = f"data:{mimetypes.guess_type(name)[0]};base64,{encoded}"
     return assets
 
 
-def package(data, assets, output):
+def render_html(data, assets, embedded=False):
     web = ROOT / "web"
     html = (web / "index.html").read_text(encoding="utf8")
     html = html.replace("/*STYLE*/", (web / "style.css").read_text(encoding="utf8"))
+    phone = data.get("app") == "phone"
+    extra = {}
+    if phone:
+        child, photos = load_scene(TEMPLATES / data["chatTemplate"] / "scene.json")
+        child["time"] = data["time"]
+        extra["chatHtml"] = render_html(child, photos, embedded=True)
+        html = html.replace("</style>", (web / "phone.css").read_text(encoding="utf8") + "</style>")
     html = html.replace("/*STATE*/", (web / "state.js").read_text(encoding="utf8"))
     html = html.replace("/*DIRECTORY*/", (web / "directory.js").read_text(encoding="utf8"))
-    html = html.replace("/*ENGINE*/", (web / "engine.js").read_text(encoding="utf8"))
+    html = html.replace("/*ENGINE*/", (web / ("phone.js" if phone else "engine.js")).read_text(encoding="utf8"))
     html = html.replace("/*SOUND*/", (web / "sound.js").read_text(encoding="utf8"))
-    payload = json.dumps({"scene": data, "assets": assets, "sound": browser_sound(data)}, ensure_ascii=True).replace("<", r"\u003c")
-    html = html.replace("/*PAYLOAD*/", payload)
+    html = html.replace("/*EMBED*/", "true || " if embedded else "")
+    payload = json.dumps({**extra, "scene": data, "assets": assets, "sound": browser_sound(data)}, ensure_ascii=True).replace("<", r"\u003c")
+    return html.replace("/*PAYLOAD*/", payload)
+
+
+def package(data, assets, output):
+    html = render_html(data, assets)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=output.parent, delete=False, suffix=".tmp") as f:
         tmp = Path(f.name)
@@ -197,11 +237,12 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="cmd", required=True)
     init = sub.add_parser("init", help="copy an editable example scene")
     init.add_argument("directory", type=Path)
-    init.add_argument("--template", choices=sorted(p.parent.name for p in TEMPLATES.glob("*/scene.json")), default="harbor")
+    init.add_argument("--template", choices=sorted(p.parent.name for p in TEMPLATES.glob("*/scene.json")), default="gemini-phone")
     catalog = sub.add_parser("catalog", help="inspect templates or the full scene schema as JSON")
     group = catalog.add_mutually_exclusive_group()
     group.add_argument("--template", help="print one complete editable scene")
     group.add_argument("--schema", action="store_true")
+    catalog.add_argument("--app", choices=("juxin", "phone"), default="juxin", help="schema to inspect")
     sub.add_parser("skill-path", help="print the bundled Agent skill directory")
     produce = sub.add_parser("produce", help="generate a complete run from a scene or template recipe")
     produce.add_argument("scene", type=Path)
@@ -225,7 +266,7 @@ def main(argv=None):
         if args.cmd == "catalog":
             from .agent import catalog, template
             if args.schema:
-                result = json.loads((ROOT / "schema.json").read_text(encoding="utf8"))
+                result = json.loads((ROOT / ("phone-schema.json" if args.app == "phone" else "schema.json")).read_text(encoding="utf8"))
             elif args.template:
                 result = template(args.template)
             else:

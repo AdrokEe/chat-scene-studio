@@ -1,10 +1,21 @@
-# Chat Scene Studio
+# Phone Scene Studio
 
-用一份 JSON 把虚构的群聊写成可点击的 iPhone 竖屏场景，或者导出带操作音的 MP4。适合 Agent 批量制作聊天短片、分镜和功能演示。模拟内容在本地生成，翻译、朋友圈与小程序的数据都来自剧本。界面使用「巨信」作为演示名称。
+用一份 JSON 生成可点击的手机桌面、巨信和 Gemini 场景，或导出带操作音的 iPhone 竖屏 MP4。所有演示在本地回放，可由 Agent 替换内容和编排时间轴。
 
 **[下载样片和可点击预览](https://github.com/AdrokEe/chat-scene-studio/releases/latest)** · [场景格式](chat_scene/schema.json) · [Agent 工作流](AGENTS.md)
 
 ![灯塔见的三个群聊画面，依次为收到消息、拼音输入和回复送达](docs/harbor-preview.webp)
+
+## 手机桌面与 Gemini
+
+新建场景默认使用 `gemini-phone`。可以在同一台模拟 iPhone 上打开巨信和 Gemini。点击底部的系统横条返回桌面。在 Gemini 中打开侧栏、选择历史对话、输入多行问题或进入 Live。Live 支持摄像头预览、镜头切换、字幕和静音状态。设备画面、回答与字幕来自本地剧本。
+
+```sh
+python -m chat_scene init my-phone --template gemini-phone
+python -m chat_scene produce my-phone/scene.json -o output
+```
+
+`app: "phone"` 选择手机模拟器，`chatTemplate` 选择桌面上的巨信场景。修改 `threads` 中的 `question`、`answer`、`reply` 来编排问答。把本地相机图片放在 JSON 旁，通过 `cameraImage`、`frontImage` 指定两个镜头。只提供一张时，翻转按钮用镜像演示切换。时间轴用 `screen` 指定画面，用 `draft` 指定输入文字与时长，`send`、`mute`、`flip`、`captions` 可独立定时。全部参数可用 `python -m chat_scene catalog --schema --app phone` 查询。
 
 ## 让 Agent 制作界面与视频
 

@@ -1,0 +1,102 @@
+{
+  "app": "phone",
+  "version": 1,
+  "title": "Gemini · 名字的英文表达",
+  "time": "12:37",
+  "duration": 28,
+  "startScreen": "desktop",
+  "chatTemplate": "harbor",
+  "model": "Gemini Hydrogen",
+  "displayName": "小林",
+  "greeting": "今天有什么安排？",
+  "account": "Lin",
+  "plan": "ULTRA",
+  "notebooks": [
+    "旅行手记",
+    "英语表达"
+  ],
+  "threads": [
+    {
+      "title": "拼音发音表达优化",
+      "question": "介绍中文名字时，given name 和 family name 怎么用？",
+      "answer": "**Given name** 指名字，**family name** 指姓。介绍中文姓名时，这两个词能把姓名的两部分说清楚。\n\n- **Given name** 指家人给你的名字。比如王超的名字是「超」，可以说 *My given name is Chao.*\n- **Common** 表示「常见的」。你可以补一句 *Chao is a common given name in Chinese.*\n\n**几个相关的英文表达**\n\n- **Family name / Surname / Last name**：姓氏（如「王」）\n- **Given name / First name**：名字（如「超」）\n- **Full name**：全名（如「王超」）",
+      "reply": "可以这样介绍自己：\n\n**My name is Chao Wang. My family name is Wang, and my given name is Chao.**\n\n说到名字时稍微放慢一点，对方会更容易听清。"
+    },
+    {
+      "title": "第一次见面怎么介绍自己",
+      "question": "第一次见面可以怎样介绍自己？",
+      "answer": "可以从一句自然的问候开始。\n\n**Hi, I’m Lin. It’s nice to meet you.**\n\n如果对方问起名字的发音，慢慢读一遍就好。"
+    }
+  ],
+  "cameraImage": "pier.jpg",
+  "timeline": [
+    {
+      "at": 1,
+      "op": "screen",
+      "view": "juxin"
+    },
+    {
+      "at": 2.5,
+      "op": "screen",
+      "view": "desktop"
+    },
+    {
+      "at": 3.6,
+      "op": "screen",
+      "view": "welcome"
+    },
+    {
+      "at": 6,
+      "op": "screen",
+      "view": "menu"
+    },
+    {
+      "at": 8.4,
+      "op": "screen",
+      "view": "answer",
+      "scroll": 1
+    },
+    {
+      "at": 11.2,
+      "op": "screen",
+      "view": "keyboard",
+      "scroll": 1
+    },
+    {
+      "at": 12.2,
+      "op": "draft",
+      "text": "能给我一个介绍中文名字的例句吗？\n我想练习一下自然的英文表达。",
+      "duration": 3.6
+    },
+    {
+      "at": 16.6,
+      "op": "send"
+    },
+    {
+      "at": 18.3,
+      "op": "screen",
+      "view": "live",
+      "scroll": 1
+    },
+    {
+      "at": 20.7,
+      "op": "screen",
+      "view": "camera"
+    },
+    {
+      "at": 23.3,
+      "op": "mute"
+    },
+    {
+      "at": 25.2,
+      "op": "screen",
+      "view": "answer",
+      "scroll": 1
+    },
+    {
+      "at": 26.7,
+      "op": "screen",
+      "view": "desktop"
+    }
+  ]
+}

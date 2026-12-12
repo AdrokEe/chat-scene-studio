@@ -1,0 +1,71 @@
+body.phone-studio {background:#edf0f5}
+.phone-studio #phone {background:#fbfbfc;color:#141416;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei UI",sans-serif}
+.phone-studio #stage {inset:0;display:flex;flex-direction:column}
+.phone-studio #status {background:transparent;pointer-events:none;color:inherit}
+.phone-studio .home {background:currentColor;border:0;pointer-events:auto;cursor:pointer;height:5px;bottom:9px}
+.phone-studio .home::before {content:"";position:absolute;inset:-10px -12px}
+.phone-studio #phone[data-screen="desktop"] {color:white}
+.phone-studio #phone[data-screen="juxin"] #status {display:none}
+#phone[data-screen="camera"] .home {color:white}
+#phone[data-live="true"] .signals::after {content:"";width:6px;height:6px;border-radius:50%;background:#32c770}
+.p-screen {position:absolute;inset:0;background:#fbfbfc;color:#111;overflow:hidden}
+.p-screen [hidden],#stage [hidden] {display:none!important}
+.p-screen button {font:inherit;color:inherit}
+.p-icon {width:23px;height:23px;display:block}
+.p-button {border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:44px;flex:none}
+.p-top {height:64px;position:absolute;inset:44px 14px auto;display:flex;align-items:center;gap:12px;z-index:2;pointer-events:none}
+.p-top>* {pointer-events:auto}
+.p-top .p-button,.p-capsule {background:#fbfbfcf5;border:1px solid #ededee;border-radius:25px}
+.p-top>.p-button {width:47px;height:47px}
+.p-top .p-model {width:auto;border:0;background:transparent;font-size:17px;gap:5px}
+.p-capsule {display:flex;margin-left:auto;padding:0 3px}
+.p-capsule .p-button {border:0;background:none;width:40px}
+.p-welcome {background:radial-gradient(ellipse 118% 43% at 50% 70%,#fbfbfc 45%,transparent 98%),linear-gradient(#fbfbfc 58%,#c1e6fa 73%,#529dfb 96%)}
+.p-welcome .p-top .p-button,.p-welcome .p-capsule {border:0;background:transparent}
+.p-hello {position:absolute;top:48%;left:7%;right:7%;transform:translateY(-38%);text-align:center;font-size:30px;line-height:1.3;letter-spacing:-.7px}
+.p-star {display:inline-block;width:37px;height:37px;background:conic-gradient(from 32deg,#4889ff 0 30%,#2caa74 45%,#f6cd42 65%,#ec5756 83%,#4889ff);clip-path:path("M18.5 0 Q21 14 37 18.5 Q22 21 18.5 37 Q15 22 0 18.5 Q15 15 18.5 0")}
+.p-hello p {margin:16px 0}
+.p-launch {padding:104px 30px 60px;background:radial-gradient(ellipse at 8% 95%,#e49c8a,transparent 58%),radial-gradient(ellipse at 100% 50%,#607eab,transparent 60%),#192f50;color:white}
+.p-launch time {display:block;font-size:64px;font-weight:500;letter-spacing:-4px;margin-bottom:58px}
+.p-apps {display:flex;gap:28px}
+.p-apps button {display:grid;justify-items:center;gap:7px;font-size:13px;font-weight:600}
+.p-tile {background:white;border-radius:15px;width:58px;height:58px;display:grid;place-items:center;box-shadow:0 5px 16px #0a14242b}
+.p-tile.chat {background:#0dbf67;color:white}.p-tile.chat .p-icon {width:34px;height:34px}
+.p-thread {position:absolute;inset:0;overflow:auto;padding:116px 23px 146px;font-size:16px;line-height:1.58;scrollbar-width:none}
+.p-thread .prompt {margin:0 0 25px auto;width:fit-content;max-width:85%;padding:12px 17px;background:#eff1f6;border-radius:21px}
+.p-thread p,.p-thread ul {margin:0 0 17px}.p-thread ul {padding-left:34px;list-style-type:circle}.p-thread li {margin:9px 0;padding-left:4px}
+.p-thread .rating {display:flex;gap:4px;align-items:center}.rating button:last-child {margin-left:auto}
+.p-note {font-size:13px;color:#777;margin-top:14px}
+.p-read::before {content:"";z-index:1;position:absolute;top:0;left:0;right:0;height:104px;pointer-events:none;background:linear-gradient(#fbfbfc 22%,#fbfbfce3 63%,transparent)}
+.p-compose {position:absolute;bottom:27px;left:10%;right:10%;padding:10px 17px;background:#fff;border-radius:42px;box-shadow:0 2px 12px #121b3415;display:flex;align-items:center;gap:4px;min-height:75px;z-index:3}
+.p-placeholder {flex:1;text-align:left;color:#74787a!important;font-size:20px!important;white-space:nowrap}
+.p-round {border-radius:50%;background:#deeffe;width:40px;height:40px}
+.p-edit .p-compose {bottom:calc(31% + 12px);left:5%;right:5%;flex-wrap:wrap;padding:10px 16px;min-height:66px;border-radius:32px}
+.p-edit textarea {display:block;resize:none;border:0;outline:0;background:transparent;font:inherit;font-size:17px;line-height:23px;padding:6px 4px;min-width:0;flex:1;height:35px;min-height:35px;max-height:127px;overflow:auto;color:#161616}
+.p-edit .filled textarea {order:-1;flex:0 0 100%}.p-edit .filled .mic {margin-left:auto}
+.p-edit .p-thread {padding-bottom:calc(31% + 120px)}
+.p-keyboard {position:absolute;inset:auto 0 0;height:31%;background:#ebeef4;padding:5px 3px 24px;display:flex;flex-direction:column;gap:7px}
+.p-krow {display:flex;justify-content:center;gap:3px;flex:1;min-height:0}
+.p-krow button {background:white;box-shadow:0 1px 1px #b8bec9;border-radius:5px;font:21px Arial;flex:1;max-width:10%;min-width:0}
+.p-krow .special {background:#d9dee7;max-width:17%;font-size:17px}.p-krow .space {max-width:46%;flex:4}
+.p-candidate {height:25px;line-height:25px;text-align:center;color:#586a80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-menu {padding:50px 8px 82px;overflow:auto;scrollbar-width:none}
+.p-heading,.p-foot {display:flex;align-items:center;justify-content:space-between}
+.p-heading {font-size:22px;padding:0 12px 17px 18px}
+.p-menu h3 {font-size:15px;color:#707176;font-weight:500;margin:22px 15px 10px}
+.p-menu .menu-row {width:100%;min-height:45px;display:flex;align-items:center;gap:18px;padding:7px 18px;font-size:16px;text-align:left}
+.menu-row.chosen {background:#f1eff1;border-radius:25px}
+.p-foot {position:absolute;bottom:15px;left:0;right:0;background:#fbfbfc;padding:10px 25px}
+.p-user {display:flex;align-items:center;gap:13px}.p-user b {border:2px solid white;outline:2px solid #72a6ff;border-radius:50%;background:#008e9b;color:white;width:35px;height:35px;display:grid;place-items:center}
+.p-user small {display:block;color:#777}
+.p-tools {position:absolute;z-index:4;bottom:35px;left:6%;right:6%;display:flex;justify-content:space-between;align-items:center;gap:7px}
+.p-tools button {background:#fff;border-radius:30px;width:47px;height:47px;box-shadow:0 2px 12px #11111109}
+.p-tools .on {background:#a8d6ff}
+.p-tools .orb {width:auto;flex:1;height:61px;background:radial-gradient(ellipse at 65% 124%,#63c6fa,transparent 52%),linear-gradient(180deg,white 18%,#e3eafe 57%,#518ae2)}
+.p-practice {position:absolute;bottom:114px;left:0;right:0;padding:18px 26px 9px;background:#fbfbfc;font-size:15px}
+.p-practice button {float:right}.p-practice p {color:#747579;margin:5px 0 12px 30px;line-height:1.45}
+.p-camera {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.p-camera.flip {transform:scaleX(-1)}
+.p-pop {position:absolute;top:101px;right:16px;background:white;box-shadow:0 4px 28px #0002;border-radius:18px;z-index:5;padding:14px;max-width:85%;font-size:15px}
+.p-pop button {padding:8px}
+.p-chat-frame {position:absolute;inset:0;width:100%;height:100%;border:none}
+.p-screen .selected {color:#277bd4}

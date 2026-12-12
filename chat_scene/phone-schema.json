@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Phone scene",
+  "type": "object",
+  "properties": {
+    "app": {
+      "const": "phone"
+    },
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
+    "duration": {
+      "type": "number",
+      "minimum": 2,
+      "maximum": 300
+    },
+    "startScreen": {
+      "enum": [
+        "desktop",
+        "juxin",
+        "welcome",
+        "menu",
+        "answer",
+        "keyboard",
+        "live",
+        "camera"
+      ]
+    },
+    "chatTemplate": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    },
+    "greeting": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    },
+    "account": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    },
+    "plan": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    },
+    "notebooks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 8000
+      }
+    },
+    "threads": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "reply": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        },
+        "required": [
+          "title",
+          "question",
+          "answer"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cameraImage": {
+      "type": "string",
+      "pattern": "^[^:/\\\\]+\\.(jpg|jpeg|png|webp)$"
+    },
+    "frontImage": {
+      "type": "string",
+      "pattern": "^[^:/\\\\]+\\.(jpg|jpeg|png|webp)$"
+    },
+    "timeline": {
+      "type": "array",
+      "maxItems": 300,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "screen"
+              },
+              "view": {
+                "enum": [
+                  "desktop",
+                  "juxin",
+                  "welcome",
+                  "menu",
+                  "answer",
+                  "keyboard",
+                  "live",
+                  "camera"
+                ]
+              },
+              "thread": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "scroll": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "view"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "const": "draft"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8000
+              },
+              "duration": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "at",
+              "op",
+              "text",
+              "duration"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "op": {
+                "enum": [
+                  "send",
+                  "mute",
+                  "flip",
+                  "captions"
+                ]
+              }
+            },
+            "required": [
+              "at",
+              "op"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "app",
+    "version",
+    "title",
+    "time",
+    "duration",
+    "startScreen",
+    "chatTemplate",
+    "model",
+    "displayName",
+    "greeting",
+    "account",
+    "plan",
+    "notebooks",
+    "threads",
+    "timeline",
+    "cameraImage"
+  ],
+  "additionalProperties": false
+}

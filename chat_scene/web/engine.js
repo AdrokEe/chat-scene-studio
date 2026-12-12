@@ -450,7 +450,7 @@ $("#title").textContent=scene.title;document.title=scene.title+" · Chat Scene S
 for(const e of scene.timeline.filter(e=>["hold","compose","profile","moments","postDetail","notify","mini","swipeBack","feed","contacts","openChat"].includes(e.op))){
  const b=document.createElement("button");b.dataset.time=e.at;b.innerHTML=`${e.op==="swipeBack"&&e.outcome==="cancel"?"短滑回弹":labels[e.op]} <time>${format(e.at)}</time>`;b.onclick=()=>seek(e.at+.32);$("#chapters").append(b);
 }
-const capture=new URLSearchParams(location.search).has("capture");
+const capture=/*EMBED*/new URLSearchParams(location.search).has("capture");
 document.body.classList.toggle("capture",capture);
 function resize(){if(capture)return;const mobile=innerWidth<=680,scale=Math.min(1,(innerWidth-(mobile?24:335))/390,(innerHeight-(mobile?120:56))/844);const box=$(".shell");box.style.width=390*scale+"px";box.style.height=844*scale+"px";$("#phone").style.transform=`scale(${scale})`}
 addEventListener("resize",resize);resize();seek(0);

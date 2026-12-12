@@ -1,0 +1,240 @@
+(() => {
+"use strict";
+const {scene, assets, sound, chatHtml} = JSON.parse(document.querySelector("#config").textContent);
+const audio = sceneAudio(sound);
+const $ = selector => document.querySelector(selector);
+const phone = $("#phone"), stage = $("#stage");
+const capture = new URLSearchParams(location.search).has("capture");
+document.body.classList.add("phone-studio");
+document.body.classList.toggle("capture", capture);
+$("#title").textContent = document.title = scene.title;
+$(".brand").textContent = "Phone Scene Studio";
+$("#clock").textContent = scene.time;
+const esc = text => String(text).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const glyphs = {
+ menu:"M4 8h16M4 16h16",close:"m5 5 14 14M19 5 5 19",plus:"M12 3v18M3 12h18",more:"M5 12h.01M12 12h.01M19 12h.01",
+ edit:"M12 4H8a6 6 0 0 0-6 6v5a6 6 0 0 0 6 6h6a6 6 0 0 0 6-6M10 14l1-4L19 2q2-1 3 2l-8 9z",
+ mic:"M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4",
+ live:"M5 9v6M12 4v16M19 10v4",send:"M12 20V4m-7 7 7-7 7 7",down:"m7 10 5 5 5-5",
+ camera:"M3 6q0-2 2-2h9q2 0 2 2v12q0 2-2 2H5q-2 0-2-2zM21 8v8",
+ share:"M4 4h16v15H4zM12 15V8m-3 3 3-3 3 3",captions:"M4 3h16v18H4zM7 13h10m-10 4h6",
+ flip:"M3 10a9 9 0 0 1 15-5l3 3m0-5v5h-5M21 14a9 9 0 0 1-15 5l-3-3m0 5v-5h5",
+ search:"M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 6 6",book:"M4 4l12-2v16L4 21zM20 5v16H8",
+ spark:"m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z",grid:"M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h6v6h-6z",
+ chat:"M22 11c0 5-5 8-10 8l-6 2 1-4C0 14 1 5 9 4c7-2 13 2 13 7z",
+ like:"m4 10 4-1 4-7q4 0 2 7h6q2 1 0 6l-2 5H8l-4-1z",copy:"M8 3h12v14H8zM4 7v14h12",
+ volume:"M3 9h4l6-5v16l-6-5H3zM17 8q4 4 0 8m3-11q7 7 0 14",settings:"M12 4v2m0 12v2M4 12h2m12 0h2M6 6l2 2m8 8 2 2m0-12-2 2M8 16l-2 2M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"
+};
+function icon(name) {
+ const flip = name === "dislike" ? ' style="transform:rotate(180deg)"' : "";
+ return '<svg class="p-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(name==="more"?3.4:1.65)+'" stroke-linecap="round" stroke-linejoin="round"'+flip+'><path d="'+glyphs[name==="dislike"?"like":name]+'"/></svg>';
+}
+function button(action, label, image, css="") {
+ return '<button class="p-button '+css+'" data-do="'+action+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon(image)+'</button>';
+}
+function rich(text) {
+ const inline = s => esc(s).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\*([^*]+)\*/g,"<em>$1</em>");
+ return text.split(/\n\s*\n/).map(block => block.startsWith("- ") ?
+  "<ul>"+block.split(/\n- /).map(line=>"<li>"+inline(line.replace(/^- /,""))+"</li>").join("")+"</ul>" :
+  "<p>"+inline(block).replaceAll("\n","<br>")+"</p>").join("");
+}
+const initial = () => ({view:scene.startScreen, thread:0, draft:"", latest:"", scroll:0, muted:false, front:false,
+ captions:false, share:false, practice:true, pop:"", vote:"", search:false, query:"", shift:false, numbers:false, blank:false});
+let state=initial(), time=0, playing=false, manual=false, started=0;
+const views={desktop:"手机桌面",juxin:"巨信",welcome:"Gemini 首页",menu:"对话菜单",answer:"阅读回答",keyboard:"输入问题",live:"Live 对话",camera:"视频通话"};
+function navigate(s,view){
+ s.view=view;s.pop="";s.search=false;s.query="";
+ if(view!=="live" && view!=="camera"){s.muted=false;s.front=false;s.captions=false;s.share=false;}
+}
+function send(s){if(s.draft.trim())s.latest=s.draft.trim();s.draft="";navigate(s,"answer");s.scroll=1;}
+function atTime(t){
+ const s=initial();
+ for(const e of scene.timeline){
+  if(e.at>t)break;
+  switch(e.op){
+   case "screen": navigate(s,e.view);if(e.thread!==undefined){s.thread=e.thread;s.latest="";}s.scroll=e.scroll??0;break;
+   case "draft": s.draft=Array.from(e.text).slice(0,Math.floor(Array.from(e.text).length*Math.min(1,(t-e.at)/e.duration))).join("");break;
+   case "send": send(s);break;
+   case "flip": s.front=!s.front;break;
+   case "mute": s.muted=!s.muted;break;
+   case "captions": s.captions=!s.captions;break;
+  }
+ }
+ return s;
+}
+const star='<span class="p-star" aria-hidden="true"></span>';
+function launch(){
+ return '<div class="p-launch p-screen"><time>'+esc(scene.time)+'</time><div class="p-apps"><button data-do="juxin"><span class="p-tile chat">'+icon("chat")+'</span>巨信</button><button data-do="welcome"><span class="p-tile">'+star+'</span>Gemini</button></div></div>';
+}
+function header(s) {
+ const live=s.view==="live"||s.view==="camera";
+ return '<div class="p-top">'+(s.view==="camera"?'':button("menu","打开菜单","menu"))+
+ (live?'':'<button class="p-button p-model" data-do="model">'+esc(scene.model)+icon("down")+'</button>')+
+ (s.view==="camera"?'<span style="margin-left:auto"></span>'+button("flip","翻转镜头","flip"):'')+
+ '<span class="p-capsule"'+(s.view==="camera"?' style="margin-left:0"':'')+'>'+
+ (live?button("captions","对话字幕","captions",s.captions?"selected":""):button("new","发起新对话","edit"))+
+ (s.view==="welcome"?'':button("more","更多选项","more"))+'</span></div>';
+}
+function row(action,title,image,css=""){
+ return '<button class="menu-row '+css+'" data-do="'+action+'">'+(image?icon(image):"")+esc(title)+'</button>';
+}
+function historyRows(s){
+ return scene.threads.map((v,i)=>v.title.toLowerCase().includes(s.query.toLowerCase())?row("thread-"+i,v.title):"").join("");
+}
+function menu(s){
+ const shortcuts=[["new","发起新对话","edit"],["search","搜索对话内容","search"],["info","Spark　ᴮᴱᵀᴬ","spark"],["camera","视频","camera"],["library","内容库","grid"]];
+ return '<div class="p-screen p-menu"><div class="p-heading">Gemini'+button("closeMenu","关闭菜单","close")+'</div>'+
+ shortcuts.map(([a,t,i])=>row(a,t,i,a==="new"?"chosen":"")).join("")+
+ (s.search?'<input id="history-search" type="search" aria-label="搜索历史" placeholder="搜索对话" value="'+esc(s.query)+'">':'')+
+ '<h3>笔记本</h3>'+row("notebook","新建笔记本","plus")+scene.notebooks.map((n,i)=>row("book-"+i,n,"book")).join("")+
+ '<h3>最近</h3><div id="histories">'+historyRows(s)+'</div></div><div class="p-foot"><div class="p-user"><b>'+esc(scene.account.slice(0,1).toLowerCase())+'</b><span>'+esc(scene.account)+'<small>'+esc(scene.plan)+'</small></span></div>'+button("settings","设置","settings")+'</div>';
+}
+function article(s){
+ const t=scene.threads[s.thread];
+ return '<div class="p-thread">'+(s.blank?"":'<div class="prompt">'+esc(t.question)+'</div>'+rich(t.answer))+
+ (s.latest?'<div class="prompt">'+esc(s.latest)+'</div>'+rich(t.reply||t.answer):'')+
+ '<div class="rating">'+button("like","赞","like",s.vote==="like"?"selected":"")+button("dislike","不喜欢","dislike",s.vote==="dislike"?"selected":"")+
+ button("copy","复制回答","copy")+button("more","回答选项","more")+button("read","朗读选项","volume")+
+ '</div><div class="p-note">Gemini 是一款 AI 工具，其回答未必正确无误。</div></div>';
+}
+function compose(s) {
+ const edit=s.view==="keyboard",has=edit&&s.draft.length>0;
+ return '<div class="p-compose '+(has?'filled':'')+'">'+button("attach","添加内容","plus")+
+ (edit?'<textarea id="question" rows="1" inputmode="none" aria-label="输入问题" placeholder="问问 Gemini">\n'+esc(s.draft)+'</textarea>':'<button class="p-placeholder" data-do="keyboard">问问 Gemini</button>')+
+ button("live","语音对话","mic","mic")+button(has?"send":"live",has?"发送":"进入 Live",has?"send":"live","p-round")+'</div>';
+}
+function keyboard(s) {
+ const rows=(s.numbers?["1234567890","@#$%&*-+","!?()/:⌫"]:["qwertyuiop","asdfghjkl","⇧zxcvbnm⌫"]).map(r=>Array.from(s.shift?r.toUpperCase():r));
+ rows.push([s.numbers?"ABC":"123","，","空格","。","↵"]);
+ return '<div class="p-keyboard"><div class="p-candidate">'+esc(s.draft.split("\n").at(-1).slice(-21)||"▦　　 ☺　　 简体拼音　　 ﹀")+'</div>'+
+ rows.map(r=>'<div class="p-krow">'+r.map(k=>'<button data-key="'+esc(k)+'" class="'+(k==="空格"?"space":k.length>1||"⇧⌫↵".includes(k)?"special":"")+'">'+k+'</button>').join("")+'</div>').join("")+'</div>';
+}
+function tools(s){
+ return '<div class="p-tools">'+button("toggleCam","切换摄像头画面","camera",s.view==="camera"?"on":"")+
+ button("share","模拟屏幕共享","share",s.share?"on":"")+'<button class="orb" data-do="captions" aria-label="显示对话字幕"></button>'+
+ button("mute",s.muted?"取消静音":"静音","mic",s.muted?"on":"")+button("end","结束通话","close")+'</div>';
+}
+function app(s){
+ if(s.view==="desktop")return launch();
+ if(s.view==="menu")return menu(s);
+ const edit=s.view==="keyboard",welcome=s.view==="welcome",camera=s.view==="camera",live=camera||s.view==="live";
+ let content;
+ if(welcome)content='<div class="p-hello">'+star+'<p>'+esc(scene.displayName)+'，'+esc(scene.greeting)+'</p></div>';
+ else if(camera)content='<img class="p-camera '+(s.front&&!scene.frontImage?"flip":"")+'" alt="本地摄像头示例" src="'+assets[s.front&&scene.frontImage?scene.frontImage:scene.cameraImage]+'">';
+ else content=edit&&s.blank&&!s.latest?"":article(s);
+ const practice=s.view==="live"&&s.practice?'<div class="p-practice">'+button("dismiss","关闭英语练习提示","close")+'文ᴬ　Try learning English<p>Just say "I want to practice English speaking" or tap here to start practicing English with Gemini →</p><div class="p-note">Gemini 是一款 AI 工具，其回答未必正确无误。</div></div>':'';
+ return '<div class="p-screen '+(welcome?'p-welcome':camera?'':'p-read')+(edit?' p-edit':'')+'">'+content+header(s)+
+ (live?practice+tools(s):compose(s)+(edit?keyboard(s):""))+
+ (live&&s.captions?'<div class="p-pop">对话字幕 · '+esc(scene.threads[s.thread].question)+'</div>':'')+'</div>';
+}
+const frame=document.createElement("iframe");
+frame.className="p-chat-frame";frame.title="巨信";frame.hidden=true;
+const frameReady=new Promise(resolve=>frame.addEventListener("load",resolve,{once:true}));
+frame.srcdoc=chatHtml;
+const surface=document.createElement("div");
+stage.append(frame,surface);
+const home=$(".home");
+home.setAttribute("role","button");home.setAttribute("aria-label","返回手机桌面");home.tabIndex=0;
+home.onclick=()=>act("desktop");
+home.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();act("desktop");}};
+function sizeField(){
+ const field=$("#question");if(!field)return;
+ field.closest(".p-compose").classList.toggle("filled",!!field.value);
+ field.style.height="0";field.style.height=Math.min(127,Math.max(35,field.scrollHeight))+"px";
+ const last=field.closest(".p-compose").lastElementChild;
+ last.dataset.do=field.value?"send":"live";last.setAttribute("aria-label",field.value?"发送":"进入 Live");last.innerHTML=icon(field.value?"send":"live");
+}
+let signature="",menuReturn="welcome",keyboardReturn="welcome";
+function paint(s,force=false){
+ const key=JSON.stringify(s);
+ if(!force&&signature===key)return;
+ signature=key;phone.dataset.screen=s.view;phone.dataset.live=["live","camera"].includes(s.view);
+ frame.hidden=s.view!=="juxin";surface.hidden=!frame.hidden;
+ if(!frame.hidden){if(!manual)frame.contentWindow.chatScene?.seek(0);return;}
+ surface.innerHTML=app(s);
+ if(s.pop){const pop=document.createElement("div");pop.className="p-pop";pop.textContent=s.pop;pop.insertAdjacentHTML("beforeend",button("dismissPop","关闭","close"));surface.append(pop);}
+ sizeField();
+ const scroll=$(".p-thread");if(scroll)scroll.scrollTop=s.scroll*(scroll.scrollHeight-scroll.clientHeight);
+}
+function stop(){playing=false;audio.stop();$("#play").textContent="播放";}
+function seek(t){
+ stop();manual=false;time=Math.max(0,Math.min(scene.duration,t));state=atTime(time);paint(state,true);progress();
+}
+function progress(){
+ $("#scrub").value=time;$("#counter").textContent=manual?"自由操作中":time.toFixed(1)+" / "+scene.duration+" s";
+ $("#manual").classList.toggle("on",manual);
+}
+function tick(ts){
+ if(!playing)return;
+ time=Math.min(scene.duration,(ts-started)/1000);state=atTime(time);paint(state);progress();
+ if(time>=scene.duration)stop();else requestAnimationFrame(tick);
+}
+function enterManual(){if(!manual){stop();manual=true;progress();}}
+$("#play").onclick=()=>{if(playing){stop();return;}seek(manual||time>=scene.duration?0:time);playing=true;audio.timeline(time);started=performance.now()-time*1000;$("#play").textContent="暂停";requestAnimationFrame(tick);};
+$("#manual").onclick=()=>{if(manual)seek(0);else enterManual();};
+$("#scrub").max=scene.duration;$("#scrub").oninput=e=>seek(+e.target.value);
+for(const e of scene.timeline.filter(e=>e.op==="screen")){
+ const b=document.createElement("button");b.textContent=views[e.view];const stamp=document.createElement("time");stamp.textContent=e.at+" s";b.append(stamp);b.onclick=()=>seek(e.at);$("#chapters").append(b);
+}
+function act(a){
+ enterManual();
+ const s=state;
+ const reader=$(".p-thread");if(reader)s.scroll=reader.scrollTop/Math.max(1,reader.scrollHeight-reader.clientHeight);
+ if(a==="menu"){menuReturn=s.view;navigate(s,"menu");}
+ else if(a==="closeMenu")navigate(s,menuReturn);
+ else if(a==="new"){Object.assign(s,initial());navigate(s,"welcome");}
+ else if(a==="keyboard"){keyboardReturn=s.view;if(s.view==="welcome")s.blank=true;navigate(s,"keyboard");}
+ else if(a.startsWith("thread-")){s.thread=Number(a.slice(7));s.blank=false;s.latest="";s.draft="";s.scroll=1;navigate(s,"answer");}
+ else if(a==="send"){if(!s.draft.trim())return;send(s);}
+ else if(a==="toggleCam")navigate(s,s.view==="camera"?"live":"camera");
+ else if(a==="end")navigate(s,"answer");
+ else if(a==="mute")s.muted=!s.muted;
+ else if(a==="flip")s.front=!s.front;
+ else if(a==="captions")s.captions=!s.captions;
+ else if(a==="share"){s.share=!s.share;s.pop=s.share?"正在模拟屏幕共享":"";}
+ else if(a==="dismiss")s.practice=false;
+ else if(a==="dismissPop")s.pop="";
+ else if(a==="search")s.search=!s.search;
+ else if(a==="like"||a==="dislike")s.vote=s.vote===a?"":a;
+ else if(a==="copy"){
+  const text=s.latest?(scene.threads[s.thread].reply||scene.threads[s.thread].answer):scene.threads[s.thread].answer;
+  const fallback=()=>{const range=document.createRange();range.selectNodeContents($(".p-thread"));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);};
+  if(navigator.clipboard)navigator.clipboard.writeText(text).catch(fallback);else fallback();
+  return;
+ }
+ else if(a==="library"){s.search=false;s.pop=scene.threads.map(t=>t.title).join(" · ");}
+ else if(a.startsWith("book-"))s.pop=scene.notebooks[Number(a.slice(5))];
+ else if(Object.hasOwn(views,a))navigate(s,a);
+ else s.pop=({model:scene.model,more:"对话选项",attach:"添加图片或文件",settings:scene.account+" · "+scene.plan,info:"Spark · BETA",notebook:"新建笔记本",read:"朗读回答"})[a]||"";
+ paint(s,true);audio.hit("press",.44);
+ if(a==="keyboard")$("#question")?.focus();
+ if(a==="search")$("#history-search")?.focus();
+}
+stage.addEventListener("click",e=>{
+ const action=e.target.closest("[data-do]");if(action){act(action.dataset.do);return;}
+ const key=e.target.closest("[data-key]")?.dataset.key;if(!key)return;
+ enterManual();const field=$("#question");if(!field)return;
+ if(key==="123"||key==="ABC"){state.numbers=!state.numbers;paint(state,true);$("#question")?.focus();return;}
+ if(key==="⇧"){state.shift=!state.shift;paint(state,true);$("#question")?.focus();return;}
+ const start=field.selectionStart,end=field.selectionEnd;
+ const value=({"⌫":"","↵":"\n","空格":" "})[key]??key;
+ field.setRangeText(value,key==="⌫"&&end===start?Math.max(0,start-1):start,end,"end");
+ field.dispatchEvent(new Event("input",{bubbles:true}));field.focus();
+});
+stage.addEventListener("input",e=>{
+ enterManual();
+ if(e.target.id==="history-search"){state.query=e.target.value;$("#histories").innerHTML=historyRows(state);}
+ if(e.target.id==="question"){state.draft=e.target.value;sizeField();$(".p-candidate").textContent=state.draft.split("\n").at(-1).slice(-21);audio.hit("key");}
+});
+stage.addEventListener("keydown",e=>{
+ if(e.target.id==="question"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();act("send");}
+});
+document.addEventListener("keydown",e=>{
+ if(e.key!=="Escape")return;
+ if(state.pop)act("dismissPop");else if(state.view==="menu")act("closeMenu");else if(state.view==="keyboard")act(keyboardReturn);
+ else if(state.view==="live"||state.view==="camera")act("end");else act("desktop");
+});
+function resize(){if(capture)return;const mobile=innerWidth<=680;const scale=Math.max(.2,Math.min(1,(innerWidth-(mobile?24:335))/390,(innerHeight-(mobile?120:56))/844));const shell=$(".shell");shell.style.width=390*scale+"px";shell.style.height=844*scale+"px";phone.style.transform="scale("+scale+")";}
+addEventListener("resize",resize);resize();seek(0);
+window.chatScene={seek,ready:Promise.all([frameReady,...Object.values(assets).map(src=>{const i=new Image();i.src=src;return i.decode();})])};
+})();

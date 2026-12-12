@@ -2,9 +2,39 @@
   "template": "gemini-phone",
   "seed": "overlay",
   "set": {
-    "title": "Gemini · 视频通话控件",
+    "title": "Gemini · 叶片拓印",
     "startScreen": "camera",
-    "duration": 10,
-    "timeline": []
+    "duration": 15.3,
+    "timeline": [],
+    "callTurns": [
+      {
+        "at": 0.35,
+        "end": 2.85,
+        "reveal": 1.05,
+        "speaker": "user",
+        "text": "你看，这片叶子适合拓印吗？"
+      },
+      {
+        "at": 3.05,
+        "end": 7.15,
+        "reveal": 1.65,
+        "speaker": "gemini",
+        "text": "适合。翻到叶背，凸起的叶脉印出来会更清楚。"
+      },
+      {
+        "at": 7.4,
+        "end": 9.8,
+        "reveal": 1.0,
+        "speaker": "user",
+        "text": "那我要把颜料涂在哪一面？"
+      },
+      {
+        "at": 10.0,
+        "end": 14.9,
+        "reveal": 2.0,
+        "speaker": "gemini",
+        "text": "薄薄地涂在叶背，再轻轻压到纸上。从叶柄一端揭开就好。"
+      }
+    ]
   }
 }

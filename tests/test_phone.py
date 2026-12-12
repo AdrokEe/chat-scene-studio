@@ -197,6 +197,13 @@ class PhoneScene(unittest.TestCase):
             scene, assets = load_scene(Path(job["directory"]) / job["files"]["scene"])
             self.assertIn(scene["cameraImage"], assets)
 
+    def test_camera_turn_validation(self):
+        scene=template("gemini-phone")
+        first, second=scene["callTurns"]
+        for patch in ({"at": first["at"]}, {"speaker": "other"}, {"end": 1}, {"reveal": 99}):
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                validate_scene({**scene, "callTurns": [first, {**second, **patch}]}, TEMPLATES/"gemini-phone")
+
     def test_invalid_camera_timeline(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError, "open camera"):
@@ -235,7 +242,17 @@ class PhoneScene(unittest.TestCase):
                 page.get_by_label("静音", exact=True).click()
                 self.assertTrue(page.get_by_label("取消静音").is_visible())
                 page.get_by_label("对话字幕", exact=True).click()
-                self.assertIn("对话字幕", page.locator(".p-pop").inner_text())
+                self.assertEqual(page.locator(".p-transcript").count(), 0)
+                page.get_by_label("对话字幕", exact=True).click()
+                page.evaluate("t=>chatScene.seek(t)", 21.6)
+                caption = page.locator(".p-transcript")
+                self.assertEqual(caption.get_attribute("data-speaker"), "user")
+                self.assertEqual(caption.inner_text(), scene["callTurns"][0]["text"])
+                page.evaluate("t=>chatScene.seek(t)", 23.8)
+                self.assertEqual(caption.get_attribute("data-speaker"), "gemini")
+                self.assertEqual(caption.inner_text(), scene["callTurns"][1]["text"])
+                page.evaluate("t=>chatScene.seek(t)", 22.5)
+                self.assertEqual(caption.count(), 0)
                 page.get_by_label("结束通话").click()
                 self.assertEqual(page.locator("#phone").get_attribute("data-screen"), "answer")
                 for moment, view in [(21,"camera"), (13,"keyboard"), (7,"menu"), (4,"welcome")]:

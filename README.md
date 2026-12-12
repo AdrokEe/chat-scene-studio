@@ -17,6 +17,17 @@ python -m chat_scene init my-phone --template gemini-phone
 python -m chat_scene produce my-phone/scene.json -o output
 ```
 
+视频模式的 `callTurns` 是按时间排列的字幕数组。每次打开摄像头时从 0 秒开始计时。每句设置说话人、文字和起止秒数，可选的 `reveal` 指定文字逐步出现所用的秒数，默认整句显示。两句之间留空即可模拟停顿。字幕按钮可以随时隐藏或恢复当前句。
+
+```json
+"callTurns": [
+  {"at": 0.2, "end": 2.3, "speaker": "user", "text": "叶脉看得清吗？", "reveal": 0.8},
+  {"at": 2.5, "end": 5, "speaker": "gemini", "text": "看得清，中间这一条最明显。", "reveal": 1.2}
+]
+```
+
+`user` 的文字倾斜，`gemini` 的文字直立。两者在通话按钮上方的半透明黑底字幕框内交替显示。
+
 要制作可直接叠加在任意素材上的透明通话控件，先用示例生成场景，再渲染成 ProRes 4444 MOV。将 `<run>` 换成第一条命令返回的目录。可在场景中修改时长或添加静音、字幕等定时动作。
 
 ```sh

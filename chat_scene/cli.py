@@ -42,6 +42,12 @@ def validate_scene(data, asset_dir, fallback=None):
     if phone:
         chat = TEMPLATES / data["chatTemplate"] / "scene.json"
         check(chat.is_file() and "people" in json.loads(chat.read_text(encoding="utf8")), "unknown chat template")
+        previous_end = 0
+        for i, turn in enumerate(data.get("callTurns", [])):
+            start, stop = turn["at"], turn["end"]
+            check(previous_end <= start < stop and start + turn.get("reveal", 0) <= stop,
+                  f"callTurns[{i}]: check order, end and reveal duration")
+            previous_end = stop
         view, last, end = data["startScreen"], -1, 0
         for event in data["timeline"]:
             at = event["at"]

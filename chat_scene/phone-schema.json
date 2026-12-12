@@ -122,6 +122,45 @@
         "additionalProperties": false
       }
     },
+    "callTurns": {
+      "type": "array",
+      "maxItems": 300,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "end",
+          "speaker",
+          "text"
+        ],
+        "properties": {
+          "at": {
+            "type": "number",
+            "minimum": 0
+          },
+          "end": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "speaker": {
+            "enum": [
+              "user",
+              "gemini"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "reveal": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
     "cameraImage": {
       "$ref": "#/$defs/image"
     },

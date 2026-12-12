@@ -104,5 +104,21 @@
       "op": "screen",
       "view": "desktop"
     }
+  ],
+  "callTurns": [
+    {
+      "at": 0.15,
+      "end": 1.75,
+      "reveal": 0.65,
+      "speaker": "user",
+      "text": "能看清纸上的细线吗？"
+    },
+    {
+      "at": 1.85,
+      "end": 5,
+      "reveal": 1.05,
+      "speaker": "gemini",
+      "text": "看清了。左侧的线条更细，纸边还有一道浅浅的折痕。"
+    }
   ]
 }

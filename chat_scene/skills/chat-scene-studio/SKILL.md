@@ -9,7 +9,7 @@ description: 用本地 Chat Scene Studio 制作和修改手机桌面、Gemini �
 
 用 `python -m chat_scene catalog --template harbor` 查看完整场景和 ID。`harbor` 包含七项操作和侧滑，`studio-door` 是私聊，`address-book` 是通讯录，`unread-states` 演示红点和已读联动。用 `catalog --schema` 查询字段和事件参数。
 
-手机桌面、Gemini、Live 视频通话选 `gemini-phone`。用 `catalog --schema --app phone` 查看状态与动作，配方的 `set` 可改 `threads`、`cameraImage`、`frontImage` 与 `timeline`。手机模板随机抽取虚构资料。配方可设字符串 seed 复现。视频通话默认透明，指定本地图片可设置背景。取 examples/camera-overlay.json 生成场景，然后用 render <scene.json> -o overlay.mov 输出 ProRes 4444 透明图层。
+手机桌面、Gemini、Live 视频通话选 `gemini-phone`。用 `catalog --schema --app phone` 查看状态与动作，配方的 `set` 可改 `threads`、`cameraImage`、`frontImage` 与 `timeline`。手机模板随机抽取虚构资料。配方可设字符串 seed 复现。视频通话默认透明，指定本地图片可设置背景。取 examples/camera-overlay.json 生成场景，然后用 render <scene.json> -o overlay.mov 输出 ProRes 4444 透明图层。用 callTurns 数组编排视频字幕，每句填 at、end、speaker（user 斜体、gemini 正体）和 text，按需填 reveal 让文字渐次出现。时间从每次进入摄像头画面算起。
 
 ## 写内容
 

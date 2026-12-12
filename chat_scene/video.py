@@ -28,6 +28,18 @@ def render(scene, assets, output, fps, scale):
     alpha = output.suffix.lower() == ".mov"
     output.parent.mkdir(parents=True, exist_ok=True)
     intervals = [(e["at"] - .53, e["at"] + (e.get("duration", 0) + .38)) for e in scene["timeline"]]
+    view = scene.get("startScreen")
+    entries = [0] if view == "camera" else []
+    for event in scene["timeline"]:
+        if event["op"] == "screen":
+            if event["view"] == "camera" and view != "camera":
+                entries.append(event["at"])
+            view = event["view"]
+    for entry in entries:
+        for turn in scene.get("callTurns", []):
+            start, end = entry + turn["at"], entry + turn["end"]
+            intervals.extend([(start - 1/fps, start + turn.get("reveal", 0) + 1/fps),
+                              (end - 1/fps, end + 1/fps)])
     with TemporaryDirectory(dir=output.parent) as tmp:
         tmp = Path(tmp)
         html, wav, result = tmp / "scene.html", tmp / "audio.wav", tmp / ("scene.mov" if alpha else "scene.mp4")

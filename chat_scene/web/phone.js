@@ -41,12 +41,30 @@ function rich(text) {
   "<p>"+inline(block).replaceAll("\n","<br>")+"</p>").join("");
 }
 const conversation = () => ({view:scene.startScreen, thread:0, draft:"", latest:"", scroll:0, muted:false, front:false,
- captions:false, share:false, pop:"", vote:"", search:false, query:"", shift:false, numbers:false, blank:false});
+ cameraSince:scene.startScreen==="camera"?0:null, turn:null, captions:scene.startScreen==="camera" && !!scene.callTurns?.length, share:false, pop:"", vote:"", search:false, query:"", shift:false, numbers:false, blank:false});
 const initial = () => ({...conversation(),network:scene.network??"5G",ssid:scene.wifiSsid??"",offline:false,
  glitch:false,panel:false,networks:null,notice:null});
 let state=initial(), time=0, playing=false, manual=false, started=0;
 const views={desktop:"手机桌面",juxin:"巨信",welcome:"Gemini 首页",menu:"对话菜单",answer:"阅读回答",keyboard:"输入问题",live:"Live 对话",camera:"视频通话"};
-function navigate(s,view){
+// Camera subtitles use time since camera entry in both scripted and manual calls.
+const turns=(scene.callTurns??[]).map(turn=>({...turn,chars:Array.from(turn.text)}));
+function updateTurn(s,now){
+ s.turn=null;
+ if(s.view!=="camera" || !s.captions)return;
+ const elapsed=now-s.cameraSince;
+ const turn=turns.find(v=>elapsed>=v.at && elapsed<v.end);
+ if(!turn)return;
+ const length=turn.reveal?Math.min(turn.chars.length,1+Math.floor((elapsed-turn.at)*turn.chars.length/turn.reveal)):turn.chars.length;
+ s.turn={speaker:turn.speaker,text:turn.chars.slice(0,length).join("")};
+}
+let manualOrigin=0,captionFrame=0;
+function manualTime(){return (performance.now()-manualOrigin)/1000;}
+function navigate(s,view,now=manualTime()){
+ if(view==="camera" && s.view!=="camera"){
+  s.cameraSince=now;
+  if(turns.length)s.captions=true;
+ }
+ if(view!=="camera"){s.cameraSince=null;s.turn=null;}
  s.view=view;s.pop="";s.search=false;s.query="";
  if(view!=="live" && view!=="camera"){s.muted=false;s.front=false;s.captions=false;s.share=false;}
 }
@@ -67,7 +85,7 @@ function atTime(t){
   }
   switch(e.op){
    case "screen":
-    navigate(s,e.view);screenAt=e.at;
+    navigate(s,e.view,e.at);screenAt=e.at;
     if(e.thread!==undefined){s.thread=e.thread;s.latest="";}
     if(e.offline!==undefined)s.offline=e.offline;
     s.scroll=e.scroll??0;break;
@@ -88,6 +106,7 @@ function atTime(t){
    case "captions": s.captions=!s.captions;break;
   }
  }
+ updateTurn(s,t);
  return s;
 }
 const star='<span class="p-star" aria-hidden="true"></span>';
@@ -143,6 +162,16 @@ function tools(s){
  button("share","模拟屏幕共享","share",s.share?"on":"")+'<button class="orb" data-do="captions" aria-label="显示对话字幕"></button>'+
  button("mute",s.muted?"取消静音":"静音","mic",s.muted?"on":"")+button("end","结束通话","close")+'</div>';
 }
+function callCaption(s){
+ if(!s.captions)return "";
+ if(s.view==="camera"){
+  const cue=s.turn;
+  if(!cue)return "";
+  return '<div class="p-transcript" data-speaker="'+cue.speaker+'"><span>'+esc(cue.text)+'</span></div>';
+ }
+ if(s.view==="live")return '<div class="p-pop">对话字幕 · '+esc(scene.threads[s.thread].question)+'</div>';
+ return "";
+}
 function app(s){
  if(s.view==="desktop")return launch();
  if(s.view==="menu")return menu(s);
@@ -156,7 +185,7 @@ function app(s){
  return '<div class="p-screen '+(welcome?'p-welcome':camera?'':'p-read')+(edit?' p-edit':'')+'">'+content+header(s)+
  (offline?'<div class="p-offline" role="status">'+icon("wifi")+esc(scene.offlineText??"无网络连接，无法连接至服务器")+'</div>':'')+
  (live?tools(s):compose(s)+(edit?keyboard(s):""))+
- (live&&s.captions?'<div class="p-pop">对话字幕 · '+esc(scene.threads[s.thread].question)+'</div>':'')+'</div>';
+ callCaption(s)+'</div>';
 }
 function paintNetwork(doc,s){
  const signals=doc?.querySelector(".signals");
@@ -242,7 +271,17 @@ function tick(ts){
  time=Math.min(scene.duration,(ts-started)/1000);state=atTime(time);paint(state);progress();
  if(time>=scene.duration)stop();else requestAnimationFrame(tick);
 }
-function enterManual(){if(!manual){stop();manual=true;progress();}}
+function runManualCaptions(){
+ cancelAnimationFrame(captionFrame);
+ if(!manual || state.view!=="camera" || !state.captions || !turns.length)return;
+ const now=manualTime();
+ updateTurn(state,now);
+ paint(state);
+ if(now-state.cameraSince<turns[turns.length-1].end)captionFrame=requestAnimationFrame(runManualCaptions);
+}
+function enterManual(){
+ if(!manual){stop();manual=true;manualOrigin=performance.now()-time*1000;progress();runManualCaptions();}
+}
 $("#play").onclick=()=>{if(playing){stop();return;}seek(manual||time>=scene.duration?0:time);playing=true;audio.timeline(time);started=performance.now()-time*1000;$("#play").textContent="暂停";requestAnimationFrame(tick);};
 $("#manual").onclick=()=>{if(manual)seek(0);else enterManual();};
 $("#scrub").max=scene.duration;$("#scrub").oninput=e=>seek(+e.target.value);
@@ -280,7 +319,7 @@ function act(a){
  else if(a.startsWith("book-"))s.pop=scene.notebooks[Number(a.slice(5))];
  else if(Object.hasOwn(views,a))navigate(s,a);
  else s.pop=({model:scene.model,more:"对话选项",attach:"添加图片或文件",settings:scene.account+" · "+scene.plan,info:"Spark · BETA",notebook:"新建笔记本",read:"朗读回答"})[a]||"";
- paint(s,true);audio.hit("press",.44);
+ updateTurn(s,manualTime());paint(s,true);runManualCaptions();audio.hit("press",.44);
  if(a==="keyboard")$("#question")?.focus();
  if(a==="search")$("#history-search")?.focus();
 }
